@@ -1,0 +1,35 @@
+{
+  "name": "deckel",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Gruppenkasse per Link, ohne Konto. Zum Selbsthosten bei Cloudflare.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev --env local --port 4180",
+    "build": "vite build",
+    "types": "wrangler types src/worker/env.d.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "deploy": "wrangler deploy --env=\"\"",
+    "staging": "npm run check && wrangler deploy --env staging",
+    "production": "npm run check && wrangler deploy --env production",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@types/node": "^26.6.12",
+    "fast-check": "^5.0.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Oben steht die Fassung zum Selbsthosten: `npm run deploy` stellt genau sie online.
+  "name": "mein-deckel",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-17",
+  // Baut die App vor jedem Start und jedem Deployment, und bei Änderungen neu.
+  "build": { "command": "npx vite build", "watch_dir": ["src", "public"] },
+  "assets": {
+    "directory": "dist",
+    "run_worker_first": ["/api/*"]
+  },
+  // Eigene Domain? Beide Zeilen einschalten, am besten vor dem ersten Teilen:
+  // Unter einer zweiten Adresse hat jedes Gerät eine eigene Gruppenliste.
+  // "routes": [{ "pattern": "deckel.example.com", "custom_domain": true }],
+  // "workers_dev": false,
+  "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Group"] }],
+  // "eu" speichert alle Gruppen in der EU, "" überlässt Cloudflare den Ort.
+  // Vor dem ersten Start festlegen: Nach einem Wechsel sind bestehende Gruppen nicht mehr erreichbar.
+  "vars": { "JURISDICTION": "eu" },
+  // Die Nummern gelten im ganzen Cloudflare-Konto. Gleiche Nummern teilen sich einen Zähler.
+  "ratelimits": [
+    { "name": "LIMIT_CREATE", "namespace_id": "733501", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMIT_IP", "namespace_id": "733502", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LIMIT_GROUP", "namespace_id": "733503", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Anfrage-Logs bleiben aus: Sie würden den Schlüssel aus dem WebSocket-Header speichern.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "env": {
+    // Für `npm run dev` und die Tests, geht nie online.
+    "local": {
+      "name": "deckel-local",
+      // Sonst würde eine eigene Domain von oben auch lokal gelten.
+      "routes": [],
+      "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }] },
+      // Leer, weil die lokale Umgebung keine EU-Bindung kennt.
+      "vars": { "JURISDICTION": "" },
+      "ratelimits": [
+        { "name": "LIMIT_CREATE", "namespace_id": "1001", "simple": { "limit": 1000, "period": 60 } },
+        { "name": "LIMIT_IP", "namespace_id": "1002", "simple": { "limit": 100000, "period": 60 } },
+        { "name": "LIMIT_GROUP", "namespace_id": "1003", "simple": { "limit": 100000, "period": 60 } }
+      ]
+    },
+    // Ab hier: Test- und Echtversion des Originals. Zum Selbsthosten nicht nötig.
+    "staging": {
+      "name": "deckel-staging",
+      "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }] },
+      "vars": { "JURISDICTION": "eu" },
+      "ratelimits": [
+        { "name": "LIMIT_CREATE", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+        { "name": "LIMIT_IP", "namespace_id": "2002", "simple": { "limit": 300, "period": 60 } },
+        { "name": "LIMIT_GROUP", "namespace_id": "2003", "simple": { "limit": 120, "period": 60 } }
+      ],
+      "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+    },
+    "production": {
+      "name": "deckel",
+      // Die Domain ist nur im Cloudflare-Dashboard verbunden. Ohne "routes" lässt Wrangler sie in Ruhe.
+      "workers_dev": false,
+      "preview_urls": false,
+      "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }] },
+      // v2 und v3 haben am 24.12.2026 alle Gruppen gelöscht und leer neu angelegt. Diese Liste nie kürzen.
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["Group"] },
+        { "tag": "v2", "deleted_classes": ["Group"] },
+        { "tag": "v3", "new_sqlite_classes": ["Group"] }
+      ],
+      "vars": { "JURISDICTION": "eu" },
+      "ratelimits": [
+        { "name": "LIMIT_CREATE", "namespace_id": "3001", "simple": { "limit": 5, "period": 60 } },
+        { "name": "LIMIT_IP", "namespace_id": "3002", "simple": { "limit": 300, "period": 60 } },
+        { "name": "LIMIT_GROUP", "namespace_id": "3003", "simple": { "limit": 120, "period": 60 } }
+      ],
+      "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+    }
+  }
+}

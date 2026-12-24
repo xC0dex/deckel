@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Deckel, neuer Entwurf</title>
+<style>
+/* ==================== style.css: ab hier übernehmen ==================== */
+/* ---------- Farben und Maße ---------- */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#fff, #000);
+  --fill: light-dark(#eff2f0, #1b211e);    /* ruhige Knöpfe, Auswahl, Karte ohne Farbe */
+  --press: light-dark(#e0e6e2, #2c3530);   /* gedrückt, Trennlinien */
+  --ink: light-dark(#13201a, #fff);        /* Schrift und Hauptknopf */
+  --soft: light-dark(#5a6760, #a3b0a9);    /* Nebentext */
+  --edge: light-dark(#7d8983, #74817a);    /* Rand von Feldern und leeren Kreisen */
+  /* Farbe heißt Geld: Grün kommt zu dir, Orange kostet dich. */
+  --get: light-dark(#c9f0d8, #0c4a2f);
+  --get-ink: light-dark(#0b6b40, #6fdda3);
+  --owe: light-dark(#ffdccb, #7a2f10);
+  --owe-ink: light-dark(#a8360b, #ffa27c);
+  --veil: light-dark(#ffffffb3, #ffffff2b); /* Knopf auf einer Farbfläche */
+  --side: 16px;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.8 14.5 4.7 10.4l1.5-1.5 2.6 2.6 5-5 1.5 1.5Z'/%3E%3C/svg%3E");
+  font: 400 17px/1.35 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+*, ::before, ::after { box-sizing: border-box; }
+* { margin: 0; }
+html { background: var(--ground); color: var(--ink); scroll-padding-bottom: 120px; }
+ul { list-style: none; padding: 0; }
+button, input, summary { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; padding: 0; min-height: 44px; text-align: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+h1:focus { outline: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Seite ---------- */
+.page { max-width: 520px; min-height: 100dvh; margin: auto; display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 4px) max(var(--side), env(safe-area-inset-right)) 0 max(var(--side), env(safe-area-inset-left)); }
+.body { flex: 1; padding-bottom: 28px; }
+.bar { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.bar h1 { flex: 1; min-width: 0; font-size: 20px; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.back { flex: none; width: 44px; margin-left: -12px; }
+.back::before { content: ""; display: block; width: 11px; height: 11px; margin: auto; translate: 2px; rotate: -135deg; border: solid; border-width: 2.5px 2.5px 0 0; border-radius: 1px; }
+.group-title { flex: 1; min-width: 0; }
+.group-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-title b { font-size: 20px; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; }
+.dock { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 10px 0 calc(max(env(safe-area-inset-bottom), 8px) + 6px); background: var(--ground); }
+.dock:empty { display: none; }
+
+/* ---------- Schrift ---------- */
+h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.lead { margin: 10px 0 22px; font-size: 32px; line-height: 1.12; font-weight: 650; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.claim { margin: 8px 0 20px; font-size: 20px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sub { font-size: 15px; color: var(--soft); }
+.hint { margin: 10px 0; font-size: 15px; color: var(--soft); }
+.bad { color: var(--owe-ink); }
+.plus { color: var(--get-ink); }
+.minus { color: var(--owe-ink); }
+.sum { font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Pille = tut etwas ---------- */
+.primary, .quiet { border-radius: 99px; font-weight: 600; text-align: center; transition: background-color .12s, scale .12s; }
+.primary { min-height: 54px; padding: 0 20px; background: var(--ink); color: var(--ground); }
+.quiet { min-height: 44px; padding: 0 18px; background: var(--fill); }
+.dock .quiet { min-height: 54px; }
+.text { padding: 0 4px; font-weight: 500; text-decoration: underline var(--edge) 1px; text-underline-offset: 4px; }
+.full { width: 100%; }
+.center { text-align: center; }
+:is(.primary, .quiet):active { scale: .98; }
+.quiet:active { background: var(--press); }
+:is(.text, .line, .back, .row):active { opacity: .55; }
+:is(.primary, .quiet):disabled { background: var(--fill); color: var(--soft); scale: none; cursor: default; }
+
+/* ---------- Kasten mit Rand = hier schreibst du ---------- */
+.input { display: block; width: 100%; min-width: 0; height: 50px; padding: 0 14px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--ground); }
+.input::placeholder { color: var(--soft); opacity: 1; }
+.input:focus { outline: 0; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.input[aria-invalid=true] { border-color: var(--owe-ink); box-shadow: inset 0 0 0 1px var(--owe-ink); }
+.field { display: block; margin-top: 18px; }
+.field > span { display: block; margin-bottom: 6px; font-weight: 600; }
+.field + .bad { margin-top: 6px; font-size: 15px; }
+.inline { display: flex; align-items: center; gap: 8px; }
+.inline > .input { flex: 1; }
+.inline > button { flex: none; min-height: 50px; }
+
+/* ---------- Farbkarte: der eigene Stand ---------- */
+.card { display: block; width: 100%; padding: 18px 20px 20px; border-radius: 24px; background: var(--fill); }
+.card.get { background: var(--get); }
+.card.owe { background: var(--owe); }
+.card .quiet { background: var(--veil); }
+.card .quiet:active { background: var(--ground); }
+.stand { margin: 4px 0 8px; }
+.stand .sum { display: block; margin: 2px 0 16px; font-size: 56px; line-height: 1.08; font-weight: 650; letter-spacing: -.04em; }
+.stand .sum.long { font-size: clamp(36px, 11vw, 52px); }
+.stand .claim { margin: 0 0 4px; font-weight: 600; }
+
+/* ---------- Start ---------- */
+.home .lead { margin-top: 7vh; font-size: 38px; }
+.home .claim { margin-top: -12px; }
+.groups { display: grid; gap: 10px; }
+.groups .card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; min-height: 80px; padding: 14px 20px; transition: scale .12s; }
+.groups .card:active { scale: .98; }
+.groups b { font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; hyphens: auto; }
+.groups .sum { font-size: 22px; }
+.groups span.state { display: block; font-size: 15px; font-weight: 400; letter-spacing: 0; }
+
+/* ---------- Listen ---------- */
+.day { margin: 0; padding: 18px 0 2px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
+li + li { border-top: 1px solid var(--press); }
+.groups li + li { border: 0; }
+.line { display: grid; grid-template-columns: 1fr auto; gap: 1px 16px; width: 100%; min-height: 60px; padding: 10px 0; align-items: center; align-content: center; }
+.line > * { min-width: 0; overflow-wrap: anywhere; }
+.line > .sub { grid-column: 1; }
+.line > .wide { grid-column: 1 / -1; }
+.line > .effect { grid-area: 1 / 2 / 3 / 3; text-align: right; white-space: nowrap; }
+.what { font-weight: 600; }
+.waiting .what { color: var(--soft); }
+.acts { display: flex; gap: 8px; margin-top: 10px; }
+.fresh { animation: fresh 1.8s ease-out; }
+@keyframes fresh { from, 40% { background: var(--fill); box-shadow: -8px 0 var(--fill), 8px 0 var(--fill); } }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; }
+.row.next::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; rotate: 45deg; border: solid var(--edge); border-width: 2px 2px 0 0; }
+
+/* ---------- Auswählen ---------- */
+/* Ein Haken: jede Person für sich an oder aus. */
+.check { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; line-height: 1.12; }
+.check::before { content: ""; flex: none; width: 20px; height: 20px; border: 1.5px solid var(--edge); border-radius: 50%; }
+.check:is([aria-pressed=true], [aria-checked=true])::before { border: 0; background: currentColor; mask: var(--tick) center / contain no-repeat; }
+.check > span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.tiles .check { min-height: 44px; padding: 0 8px 0 10px; border-radius: 12px; font-size: 16px; }
+.tiles .check[aria-pressed=true] { background: var(--fill); }
+.tiles .check[aria-pressed=false] { box-shadow: inset 0 0 0 1.5px var(--press); color: var(--soft); }
+/* Eine Schiene: genau eine Person. */
+.track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; border-radius: 13px; background: var(--fill); }
+.track button { min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 11px; font-size: 16px; font-weight: 600; line-height: 1.12; text-align: center; color: var(--soft); overflow-wrap: anywhere; hyphens: auto; transition: background-color .15s; }
+.track [aria-checked=true] { background: var(--ink); color: var(--ground); }
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Wer bist du? */
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.names .quiet { min-height: 60px; padding: 8px 14px; border-radius: 18px; font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+
+/* ---------- Eintragen: passt für 6 Personen ohne Scrollen auf jedes iPhone ---------- */
+.entry .bar { min-height: 50px; }
+.entry .body { display: flex; flex-direction: column; padding: 0; }
+.entry .input { height: 44px; }
+/* Freier Platz geht zuerst an den Betrag. */
+.total { flex: 1 0 auto; max-height: 124px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.money { display: flex; align-items: baseline; flex: none; gap: .18em; max-width: 100%; font-size: clamp(44px, 6.8dvh, 60px); line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.money.long { font-size: clamp(28px, 9vw, 40px); }
+/* Unsichtbare Kopie der Ziffern gibt dem Feld seine Breite. Klappt auch ohne field-sizing. */
+.digits { position: relative; }
+.digits i { font-style: normal; visibility: hidden; }
+.money input { position: absolute; inset: 0 -3px 0 0; width: calc(100% + 3px); padding: 0; border: 0; border-radius: 6px; outline: 0; background: none; caret-color: var(--ink); }
+.money input::placeholder { color: var(--edge); opacity: 1; }
+.money.whole .digits { border-radius: 6px; background: var(--fill); } /* Die nächste Ziffer ersetzt den ganzen Betrag. */
+.money.empty > :last-child { color: var(--edge); }
+.each { min-width: 0; font-size: 16px; line-height: 1.3; text-align: right; color: var(--soft); }
+.each .bad { font-weight: 600; }
+.entry h2 { margin: 0; font-size: 16px; letter-spacing: 0; }
+.payer h2 { margin-bottom: 7px; }
+.for { margin-top: 8px; }
+.for header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
+.for header h2 { flex: 1; }
+.for header button { font-size: 16px; }
+.for .inline > button { min-height: 44px; }
+.pad { position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 4px; padding: 8px 0 calc(max(env(safe-area-inset-bottom), 8px) + 6px); background: var(--ground); }
+.pad .key { height: clamp(46px, 5.8dvh, 56px); border-radius: 12px; font-size: 26px; font-weight: 500; line-height: 1; text-align: center; -webkit-user-select: none; user-select: none; }
+.pad .key:active { background: var(--fill); }
+.pad svg { display: block; width: 28px; height: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pad .primary { grid-column: 1 / -1; margin-top: 4px; }
+
+/* ---------- Abrechnen ---------- */
+.transfer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 12px 0; }
+.transfer > span { min-width: 0; overflow-wrap: anywhere; }
+.transfer .sum { grid-column: 1; font-size: 20px; }
+.transfer .check { grid-area: 1 / 2 / 3 / 3; padding: 0 16px 0 12px; }
+.transfer .check[aria-checked=true] { background: none; }
+.transfer .check:disabled { background: none; color: var(--soft); cursor: default; }
+.transfer.paid :is(span, .sum) { color: var(--soft); }
+.card.mine { padding-block: 6px; transition: background-color .25s; }
+.card.mine li + li { border-color: light-dark(#13201a1f, #ffffff2b); }
+.card.mine .sum { font-size: 32px; line-height: 1.2; font-weight: 650; letter-spacing: -.035em; }
+.card.mine .transfer.paid :is(span, .sum) { color: inherit; opacity: .72; }
+.card.mine .check[aria-checked=true] { background: none; }
+.card.mine .check::before { border-color: currentColor; }
+summary { display: flex; align-items: center; min-height: 54px; margin-top: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; width: 8px; height: 8px; margin-left: 12px; translate: 0 -2px; rotate: 135deg; border: solid var(--edge); border-width: 2px 2px 0 0; }
+[open] > summary::after { translate: 0 2px; rotate: -45deg; }
+
+/* ---------- Gruppe ---------- */
+.share { display: grid; grid-template-columns: 136px 1fr; gap: 16px; align-items: center; margin-top: 14px; padding: 14px; }
+.share .quiet { background: var(--ground); }
+.share > div { display: grid; gap: 8px; }
+.share .primary { min-height: 48px; padding: 0 10px; }
+.qr { display: block; width: 100%; border-radius: 10px; background: #fff; }
+.big-qr { width: min(100%, 232px); margin: 20px auto 0; }
+.person { display: flex; align-items: center; gap: 8px; min-height: 54px; }
+.person .input { flex: 1; height: 44px; margin-left: -14px; border-color: transparent; font-weight: 600; }
+.person .input:focus { border-color: var(--ink); }
+.person button { flex: none; font-size: 16px; }
+.person .primary { min-height: 44px; }
+ul + .inline { margin-top: 10px; }
+.name-field { font-size: 19px; font-weight: 600; }
+.person .off { color: var(--soft); font-weight: 400; }
+
+/* ---------- Meldung: schwebt über der Leiste, schiebt nichts weg ---------- */
+.notice { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 6px 18px; border-radius: 26px; background: var(--ink); color: var(--ground); animation: rise .2s ease-out; }
+.notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.notice button { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pad .notice { inset: 8px 0 auto; }       /* Beim Eintragen über den Ziffern, damit die Auswahl lesbar bleibt. */
+@keyframes rise { from { opacity: 0; translate: 0 8px; } }
+
+/* ---------- Geräte ---------- */
+@media (max-width: 350px) {
+  .stand .sum { font-size: 48px; }
+  .tiles .check { gap: 5px; padding: 0 4px 0 7px; font-size: 14px; }
+  .tiles .check::before { width: 18px; height: 18px; }
+  .pad .primary { font-size: 16px; }
+  .share { grid-template-columns: 112px 1fr; gap: 12px; }
+  .share :is(.primary, .quiet) { padding: 0 8px; font-size: 16px; }
+}
+/* Kleines iPhone mit Browserleisten: Der Knopf rückt neben die Ziffern, wie die Eingabetaste am Ziffernblock. */
+@media (max-height: 645px) {
+  .entry { padding-top: env(safe-area-inset-top); }
+  .total { min-height: 48px; }
+  .money { font-size: 40px; }
+  .each, .entry h2, .for header button { font-size: 15px; }
+  .payer h2 { margin-bottom: 4px; }
+  .for { margin-top: 0; }
+  .pad { grid-template-columns: repeat(3, 1fr) 1.45fr; padding: 6px 0 calc(max(env(safe-area-inset-bottom), 4px) + 2px); }
+  .pad .key { height: 44px; }
+  .pad .primary { grid-area: 1 / 4 / 5 / 5; margin: 0; padding: 0 4px; border-radius: 18px; }
+}
+/* Android verkleinert die Seite über der Tastatur: Dann stören die Ziffern. */
+@media (max-height: 460px) { .entry:has(.input:focus) .pad { display: none; } }
+/* Maus und Tastatur: Hier tippt man auf echten Tasten. */
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) {
+  .page { padding-top: 20px; }
+  .pad { display: block; position: static; padding-top: 24px; }
+  .pad .key { display: none; }
+  .pad .primary { width: 100%; min-height: 54px; border-radius: 99px; }
+  .pad { position: relative; }
+  .entry .body { flex: none; gap: 14px; }
+  .total { min-height: 110px; }
+  .money { font-size: 60px; }
+  .quiet:hover { background: var(--press); }
+  .card .quiet:hover { background: var(--ground); }
+  .primary:enabled:hover { opacity: .88; }
+  .line:is(button):hover .what { text-decoration: underline; text-underline-offset: 3px; }
+  .text:hover { text-decoration-color: currentColor; }
+  .person .input:hover { border-color: var(--edge); }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+/* ==================== Ende style.css ==================== */
+</style>
+<style>
+/* Nur Prototyp: Übersicht und erzwungener Modus */
+[data-theme=light] { color-scheme: light; } [data-theme=dark] { color-scheme: dark; }
+.overview { background: var(--fill); }
+.proto { padding: 28px; } .proto h1 { font-size: 28px; font-weight: 650; letter-spacing: -.03em; } .proto > p { margin-top: 6px; } .proto > h2 { margin-top: 36px; }
+.sheet { display: flex; flex-wrap: wrap; gap: 24px; } .sheet figure { width: 375px; } .sheet figcaption { margin-bottom: 8px; } .proto a { font-weight: 600; color: inherit; } .sheet code { color: var(--soft); font-size: 13px; }
+.sheet iframe { width: 375px; height: 667px; border: 0; border-radius: 28px; background: var(--ground); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* Prototyp: zeichnet jede Seite aus einem kleinen Zustand. Rechnet echt, speichert nichts. */
+const QR = {"n":33,"d":"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM14 1h1v1h-1zM17 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM23 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM23 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM31 9h1v1h-1zM32 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM29 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM31 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM30 14h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM30 15h1v1h-1zM2 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM2 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM0 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM1 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM32 19h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM0 21h1v1h-1zM1 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM1 23h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM32 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM32 24h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM19 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM0 26h1v1h-1zM1 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM9 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM12 29h1v1h-1zM14 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM23 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM11 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM21 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h1v1h-1zM11 31h1v1h-1zM12 31h1v1h-1zM15 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM23 31h1v1h-1zM24 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM32 31h1v1h-1zM0 32h1v1h-1zM1 32h1v1h-1zM2 32h1v1h-1zM3 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM11 32h1v1h-1zM13 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM19 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1z"};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const money = (c) => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0€';
+const signed = (c) => (c < 0 ? '−' : '+') + money(Math.abs(c));
+const DAY = 864e5, NOW = Date.now();
+
+/* ---------- Daten ---------- */
+const PEOPLE = {
+  six: ['Anna', 'Ben', 'Cem', 'Dana', 'Eva', 'Finn'],
+  eight: ['Anna', 'Ben', 'Cem', 'Dana', 'Eva', 'Finn', 'Greta', 'Henrik'],
+  long: ['Jonas', 'Maximilian', 'Alexandra', 'Katharina', 'Sebastian', 'Hans-Joachim'],
+  four: ['Anna', 'Ben', 'Cem', 'Dana'], two: ['Anna', 'Ben'], one: ['Anna'],
+};
+let S;
+function reset(names = 'six') {
+  const members = PEOPLE[names].map((name) => ({ id: name, name }));
+  const all = members.map((m) => m.id);
+  const [a, b, c, d, e, f] = all;
+  const x = (id, note, payer, cents, days, who = all) => ({ id, type: 'expense', note, payer, cents, who, at: NOW - days * DAY });
+  S = {
+    page: 'main', me: a, name: 'Silvester im Harz', members, planRev: 1, notice: null, fresh: null, held: [], offline: false,
+    entries: all.length < 6 ? [] : [
+      x('e1', 'Raclette', a, 8640, 0), x('e2', 'Skipass', b, 9600, 0, [b, c]), x('e3', '', e, 1850, 0, all.filter((i) => i !== d)),
+      { id: 'e4', type: 'payment', payer: f, who: [a], cents: 2000, at: NOW - DAY, planRev: 0, note: '' },
+      x('e5', 'Getränke', d, 5235, 1), x('e6', 'Hütte, Anzahlung', a, 24000, 3), x('e7', 'Tanken', c, 7120, 3, [a, c, d, f]),
+    ],
+  };
+}
+const nameOf = (id) => S.members.find((m) => m.id === id)?.name ?? 'Unbekannt';
+const who = (id, form = 'wer') => (id === S.me ? { wer: 'Du', wem: 'dir', wen: 'dich' }[form] : nameOf(id));
+const visible = () => S.members.filter((m) => !m.hidden);
+
+function split({ payer, who: ids, cents }) {
+  const base = Math.floor(cents / ids.length), rest = cents - base * ids.length, out = new Map(ids.map((i) => [i, base]));
+  if (out.has(payer)) out.set(payer, base + rest); else ids.slice(0, rest).forEach((i) => out.set(i, base + 1));
+  return out;
+}
+function balances(entries) {
+  const r = new Map(S.members.map((m) => [m.id, 0]));
+  for (const e of entries) if (!e.deleted) { r.set(e.payer, r.get(e.payer) + e.cents); for (const [i, c] of split(e)) r.set(i, r.get(i) - c); }
+  return r;
+}
+function plan() {
+  const tick = (e) => e.type === 'payment' && e.planRev === S.planRev;
+  const open = [...balances(S.entries.filter((e) => !tick(e)))].map(([id, cents]) => ({ id, cents })), rows = [];
+  for (;;) {
+    const from = open.reduce((p, q) => (q.cents < p.cents ? q : p)), to = open.reduce((p, q) => (q.cents > p.cents ? q : p));
+    if (!from.cents) break;
+    const cents = Math.min(-from.cents, to.cents);
+    rows.push({ from: from.id, to: to.id, cents, paid: S.entries.find((e) => tick(e) && !e.deleted && e.payer === from.id && e.who[0] === to.id && e.cents === cents)?.id ?? null });
+    from.cents += cents; to.cents -= cents;
+  }
+  return rows.sort((p, q) => q.cents - p.cents);
+}
+const effect = (e) => (e.payer !== S.me && !e.who.includes(S.me) ? null : (e.payer === S.me ? e.cents : 0) - (split(e).get(S.me) ?? 0));
+function forWhom(ids) {
+  const missing = visible().filter((m) => !ids.includes(m.id));
+  if (ids.length > 1 && !missing.length) return '';
+  if (ids.length <= 2) return `, für ${ids.map((i) => who(i, 'wen')).join(' und ')}`;
+  if (missing.length === 1) return `, für alle außer ${who(missing[0].id, 'wem')}`;
+  return `, für ${ids.length} Leute`;
+}
+const day = (at) => { const n = Math.round((new Date(NOW).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
+  return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' }); };
+
+/* ---------- Bausteine ---------- */
+const back = (label = 'Zurück') => `<button type="button" class="back" data-do="back" aria-label="${label}"></button>`;
+const bar = (title, extra = '') => `<header class="bar">${back()}<h1 tabindex="-1">${esc(title)}</h1>${extra}</header>`;
+const notice = () => (S.notice ? `<div class="notice"><p>${esc(S.notice.text)}</p>${S.notice.undo ? '<button type="button" data-do="undo">Rückgängig</button>' : ''}</div>` : '');
+const dock = (html = '') => (html || S.notice ? `<footer class="dock">${notice()}${html}</footer>` : '');
+const page = (title, body, foot, cls = '') => `<main class="page ${cls}">${bar(title)}<div class="body">${body}</div>${dock(foot)}</main>`;
+const btn = (cls, act, text, more = '') => `<button type="button" class="${cls}" data-do="${act}" ${more}>${text}</button>`;
+const qr = (cls = '') => `<svg class="qr ${cls}" viewBox="-3 -3 ${QR.n + 6} ${QR.n + 6}" role="img" aria-label="QR-Code mit dem Link zur Gruppe" shape-rendering="crispEdges"><path d="${QR.d}"/></svg>`;
+const sum = (text) => `<span class="sum${text.length > 10 ? ' long' : ''}">${text}</span>`;
+const tone = (c) => (c > 0 ? 'get' : c < 0 ? 'owe' : '');
+
+/* ---------- Start ---------- */
+const fields = (err) => `<form>
+  <label class="field"><span>Wie heißt eure Gruppe?</span><input class="input" placeholder="z. B. Skiurlaub" enterkeyhint="next" autocomplete="off" ${err ? 'aria-invalid="true"' : ''}></label>${err ? '<p class="bad" role="alert">Name der Gruppe fehlt.</p>' : ''}
+  <label class="field"><span>Wie heißt du?</span><input class="input" placeholder="Dein Vorname" enterkeyhint="done" autocomplete="given-name" value="${S.page === 'create' ? 'Anna' : ''}"></label></form>`;
+const linkField = () => (S.link === undefined ? btn('text center', 'link', 'Ich habe schon einen Link')
+  : `<div><input class="input" id="link" aria-label="Link zur Gruppe" placeholder="Link hier einfügen" value="${esc(S.link)}">${S.link ? '<p class="hint" role="status">Dieser Link ist nicht vollständig.</p>' : ''}</div>`);
+const PAGES = {
+  welcome: () => `<main class="page home"><div class="body"><h1 class="lead" tabindex="-1">Deckel</h1><p class="claim">Ausgaben teilen, am Ende fair abrechnen. Ohne Konto.</p>${fields(S.err)}</div>
+    ${dock(btn('primary', 'created', 'Gruppe anlegen') + linkField())}</main>`,
+  home: () => `<main class="page home"><div class="body"><h1 class="lead" tabindex="-1">Deckel</h1><ul class="groups">${[['Silvester im Harz', 22178], ['WG Lindenstraße', -4260], ['Skiurlaub', 0], ['Junggesellenabschied Maximilian', -118]].map(([n, c]) => `<li><button type="button" class="card ${tone(c)}" data-do="open"><span><b>${n}</b><span class="state">${c > 0 ? 'Du bekommst noch' : c < 0 ? 'Du zahlst noch' : 'Alles bezahlt'}</span></span><span class="sum">${c ? money(Math.abs(c)) : 'quitt'}</span></button></li>`).join('')}</ul></div>
+    ${dock(btn('primary', 'create', 'Neue Gruppe') + linkField())}</main>`,
+  create: () => page('Neue Gruppe', fields(), btn('primary', 'created', 'Gruppe anlegen')),
+  who: () => `<main class="page">${bar(S.name)}<div class="body"><h2 class="lead">Wer bist du?</h2><div class="names">${visible().map((m) => btn('quiet', 'iam', esc(m.name), `data-id="${m.id}"`)).join('')}</div></div>
+    ${dock(`<p role="status" class="${S.same ? '' : 'sub'}">${S.same ? 'Ben gibt es hier schon. Bist du das?' : 'Nicht dabei?'}</p>
+    <form class="inline"><input class="input" aria-label="Dein Name" placeholder="Dein Name" autocomplete="given-name" enterkeyhint="go" value="${S.same ? 'Ben' : ''}"><button type="button" class="primary" data-do="iam" data-id="Ben">${S.same ? 'Ja, bin ich' : 'Mitmachen'}</button></form>`)}</main>`,
+
+  /* ---------- Gruppe ---------- */
+  main() {
+    const list = S.entries.filter((e) => !e.deleted).sort((p, q) => q.at - p.at), none = !list.length && !S.held.length, alone = none && S.members.length === 1;
+    const saldo = balances(S.entries).get(S.me);
+    const names = S.offline ? 'Offline, letzter Stand' : visible().length === 1 ? 'Nur du' : visible().map((m) => who(m.id)).join(', ');
+    const top = alone ? `<section class="card stand"><p class="claim">Deine Gruppe steht. Schick den Link in euren Chat.</p>${qr('big-qr')}</section><p class="hint">Der Link ist auch dein eigener Zugang. Im Chat findest du ihn wieder.</p>`
+      : none ? '<section class="card stand"><p class="claim">Noch nichts eingetragen</p><p>Wer etwas für die Gruppe bezahlt, trägt es hier ein.</p></section>'
+        : `<section class="card stand ${tone(saldo)}" aria-label="Dein Stand"><p>${saldo > 0 ? 'Du bekommst noch' : saldo < 0 ? 'Du zahlst noch' : 'Du bist'}</p>${sum(saldo ? money(Math.abs(saldo)) : 'quitt')}${btn('quiet', 'settle', 'Abrechnen')}</section>`;
+    const held = S.held.map((h) => `<li class="line waiting"><span class="what">${esc(h.note)}</span><span class="sub">Du hast ${money(h.cents)} bezahlt</span>${h.failed
+      ? `<div class="wide"><p class="sub bad">Nicht gesendet. ${h.failed}</p><div class="acts">${btn('quiet', 'none', 'Noch einmal')}${btn('quiet', 'none', 'Verwerfen')}</div></div>`
+      : `<span class="sub wide">${S.offline ? 'Wartet auf Internet' : 'Noch nicht gesendet, wird wiederholt'}</span>`}</li>`).join('');
+    let last = '', rows = '';
+    for (const e of list) {
+      const d = day(e.at);
+      if (d !== last) { rows += `${last ? '</ul>' : ''}<h2 class="day">${d}</h2><ul>`; last = d; }
+      const has = e.payer === S.me ? 'hast' : 'hat', fx = e.type === 'payment' ? null : effect(e);
+      rows += `<li class="${S.fresh === e.id ? 'fresh' : ''}"><button type="button" class="line" data-do="entry" data-id="${e.id}">${e.type === 'payment'
+        ? `<span class="wide">${who(e.payer)} ${has} ${who(e.who[0], 'wem')} ${money(e.cents)} überwiesen</span>`
+        : `<span class="what">${esc(e.note) || 'Ausgabe'}</span><span class="sub">${who(e.payer)} ${has} ${money(e.cents)} bezahlt${forWhom(e.who)}</span>
+        <span class="effect ${fx === null ? 'sub' : fx > 0 ? 'sum plus' : 'sum minus'}">${fx === null ? 'ohne dich' : fx ? `<span class="hidden-text">Für dich </span>${signed(fx)}` : ''}</span>`}</button></li>`;
+    }
+    return `<main class="page"><header class="bar">${back('Alle Gruppen')}<h1 class="hidden-text" tabindex="-1">${esc(S.name)}</h1>
+      <button type="button" class="group-title" data-do="info" aria-label="${esc(S.name)}, Gruppe ansehen"><b>${esc(S.name)}</b><span class="sub">${esc(names)}</span></button>
+      ${alone ? '' : btn('quiet', 'share', 'Einladen')}</header>
+      <div class="body">${top}${held && `<ul>${held}</ul>`}${rows}${last && '</ul>'}</div>
+      ${dock(alone ? btn('primary', 'share', 'Link teilen') + btn('quiet', 'new', 'Ausgabe eintragen') : btn('primary', 'new', 'Ausgabe eintragen'))}</main>`;
+  },
+
+  /* ---------- Eintragen und Ändern ---------- */
+  entry() {
+    const D = S.draft, ids = joined(), cents = parse(D.amount), n = S.members.length, two = n <= 2 || n === 4 ? ' two' : '';
+    const all = ids.length === visible().length, first = ids[0];
+    const each = D.hint ? `<span class="bad" role="alert">${D.hint}</span>` : !cents || !ids.length ? ''
+      : ids.length === 1 ? (first === D.payer ? 'Betrifft sonst niemanden' : `${who(first)} ${first === S.me ? 'schuldest' : 'schuldet'} ${who(D.payer, 'wem')} ${money(cents)}`)
+        : `${cents % ids.length ? 'je rund' : 'je'} ${money(Math.floor(cents / ids.length))}`;
+    return `<main class="page entry"><header class="bar">${back()}<h1 class="hidden-text" tabindex="-1">${D.id ? 'Ändern' : 'Eintragen'}</h1>
+      <input class="input" id="note" aria-label="Wofür? (optional)" placeholder="Wofür? (optional)" maxlength="80" enterkeyhint="done" autocomplete="off" value="${esc(D.note)}">
+      ${D.id ? btn('text', 'delete', 'Löschen') : ''}</header>
+      <div class="body">
+        <div class="total"><label class="money${D.amount.length > 6 ? ' long' : ''}${D.whole ? ' whole' : ''}${D.amount ? '' : ' empty'}"><span class="digits"><i aria-hidden="true">${D.amount || 0}</i><input id="amount" inputmode="none" autocomplete="off" placeholder="0" aria-label="Betrag in Euro" value="${D.amount}"></span><span aria-hidden="true">€</span></label>
+        <p class="each">${each}</p></div>
+        <section class="payer"><h2 id="q1">Wer hat bezahlt?</h2><div class="track${two}" role="radiogroup" aria-labelledby="q1">${visible().map((m) => `<button type="button" role="radio" aria-checked="${D.payer === m.id}" data-do="payer" data-id="${m.id}">${esc(who(m.id))}</button>`).join('')}</div></section>
+        <section class="for"><header>${D.adding ? '' : `<h2 id="q2">Für wen?</h2>${btn('text', 'add', 'Neue Person')}${n > 2 ? btn('check', 'all', '<span>Alle</span>', `aria-pressed="${all}"`) : ''}`}
+          ${D.adding ? `<form class="inline full" id="adding"><input class="input" id="name" aria-label="Name" placeholder="Name" maxlength="30" autocomplete="off" enterkeyhint="done"><button type="submit" class="primary">Hinzufügen</button></form>` : ''}</header>
+          <div class="tiles${two}" role="group" aria-label="Für wen?">${visible().map((m) => `<button type="button" class="check" aria-pressed="${ids.includes(m.id)}" data-do="toggle" data-id="${m.id}"><span lang="de">${esc(who(m.id))}</span></button>`).join('')}</div></section>
+      </div>
+      <footer class="pad" role="group" aria-label="Ziffern">${notice()}${[...'123456789,0'].map((k) => btn('key', 'key', k, `data-id="${k}" ${k === ',' ? 'aria-label="Komma"' : ''}`)).join('')}
+        ${btn('key', 'key', '<svg viewBox="0 0 28 22" aria-hidden="true"><path d="M9 2h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9l-7-9zM13 7.5l7 7M20 7.5l-7 7"/></svg>', 'data-id="x" aria-label="Letzte Ziffer löschen"')}
+        ${btn('primary', 'save', D.id ? 'Speichern' : 'Eintragen', D.id && !changed() ? 'disabled' : '')}</footer></main>`;
+  },
+  payment() {
+    const e = S.entries.find((i) => i.id === S.id);
+    return page('Überweisung', `<p class="lead">${who(e.payer)} ${e.payer === S.me ? 'hast' : 'hat'} ${who(e.who[0], 'wem')} ${money(e.cents)} überwiesen</p><p class="sub">Abgehakt: ${day(e.at)}, 19:40</p>`, btn('quiet', 'delete', 'Zurücknehmen'));
+  },
+  deleted: () => page('Ausgabe', '<p class="claim">„Raclette“ wurde gelöscht.</p>', btn('primary', 'main', 'Wiederherstellen')),
+  missing: () => page('Eintrag', '<p class="claim">Diesen Eintrag gibt es nicht mehr.</p>'),
+
+  /* ---------- Abrechnen ---------- */
+  settle() {
+    const rows = plan(), isMine = (r) => r.from === S.me || r.to === S.me, mine = rows.filter(isMine), others = rows.filter((r) => !isMine(r));
+    const done = rows.every((r) => r.paid), lock = S.held.length > 0, open = mine.some((r) => !r.paid);
+    const row = (r) => `<li class="transfer${r.paid ? ' paid' : ''}"><span>${who(r.from)} überweist ${who(r.to, 'wem')}</span><span class="sum">${money(r.cents)}</span>
+      <button type="button" role="checkbox" class="quiet check" aria-checked="${!!r.paid}" aria-label="${who(r.from)} überweist ${who(r.to, 'wem')} ${money(r.cents)}, erledigt" data-do="tick" data-id="${rows.indexOf(r)}" ${lock ? 'disabled' : ''}>${r.paid ? 'Erledigt' : 'Abhaken'}</button></li>`;
+    const totals = S.members.map((m) => { let paid = 0, share = 0; for (const e of S.entries) if (!e.deleted && e.type === 'expense') { if (e.payer === m.id) paid += e.cents; share += split(e).get(m.id) ?? 0; } return { id: m.id, paid, share, open: balances(S.entries).get(m.id) }; });
+    return page('Abrechnen', `${lock ? `<p class="hint">Eine Ausgabe wartet noch auf Internet. Abhaken geht erst danach.</p>` : ''}
+      ${done ? '<p class="lead">Alle sind quitt</p>' : !mine.length ? '<p class="lead">Du bist quitt</p>' : ''}
+      ${mine.length ? `<ul class="card mine ${!open ? '' : mine[0].to === S.me ? 'get' : 'owe'}">${mine.map(row).join('')}</ul>` : ''}
+      ${others.length ? `<h2>Die anderen</h2><ul>${others.map(row).join('')}</ul>` : ''}
+      <details ${S.details ? 'open' : ''}><summary>Wie kommt das zustande?</summary><ul>${totals.map((t) => `<li class="line"><span class="what">${who(t.id)}</span><span class="sub">${money(t.paid)} bezahlt, Anteil ${money(t.share)}</span><span class="effect ${t.open ? `sum ${t.open > 0 ? 'plus' : 'minus'}` : 'sub'}">${t.open ? signed(t.open) : 'quitt'}</span></li>`).join('')}</ul></details>`,
+    done ? '' : btn('quiet', 'text', 'Abrechnung teilen', lock ? 'disabled' : ''));
+  },
+
+  /* ---------- Gruppenseite und Verlauf ---------- */
+  info: () => page('Gruppe', `<form class="inline"><input class="input name-field" aria-label="Name der Gruppe" maxlength="60" enterkeyhint="done" data-saved="${esc(S.name)}" value="${esc(S.name)}"></form>
+      <section class="card share">${qr()}<div>${btn('primary', 'share', 'Link teilen')}${btn('quiet', 'copy', 'Kopieren')}</div></section>
+      <p class="hint">Wer den Link hat, kann alles sehen und ändern. Er ist auch dein eigener Zugang.</p>
+      <h2>${visible().length === 1 ? 'Nur du' : `${visible().length} Leute`}</h2><p class="hint">Zum Umbenennen den Namen antippen.</p>
+      <ul>${S.members.map((m) => `<li><form class="person"><input class="input${m.hidden ? ' off' : ''}" aria-label="Name" maxlength="30" enterkeyhint="done" data-saved="${esc(m.name)}" value="${esc(m.edit ?? m.name)}">
+        ${m.edit ? '<button type="button" class="primary">Speichern</button>' : m.id === S.me ? btn('text', 'who', 'Nicht du?') : btn('text', 'hide', m.hidden ? 'Einblenden' : 'Ausblenden', `data-id="${m.id}"`)}</form></li>`).join('')}</ul>
+      <form class="inline"><input class="input" aria-label="Neue Person" placeholder="Neue Person" maxlength="30" enterkeyhint="done"><button type="button" class="quiet">Hinzufügen</button></form>
+      <p class="hint">Ausgeblendete fehlen bei neuen Ausgaben. Was offen ist, bleibt offen.</p>
+      <h2>Mehr</h2><ul><li>${btn('row next', 'history', 'Verlauf')}</li><li>${btn('row', 'none', 'Als Datei sichern')}</li><li>${btn('row', 'none', 'Gruppe löschen')}</li></ul>`),
+  history: () => page('Verlauf', `<h2 class="day">Heute</h2><ul>${[['Du hast „Raclette“ (86,40 €) eingetragen', '20:12'], ['Ben hat „Taxi“ (24,00 €) gelöscht', '18:03', 1], ['Dana hat „Getränke“ geändert', '11:47']].map(line).join('')}</ul>
+      <h2 class="day">Gestern</h2><ul>${[['Finn hat eine Überweisung (20,00 €) abgehakt', '21:30'], ['Eva ist beigetreten', '09:15'], ['Du hast die Gruppe angelegt', '09:02']].map(line).join('')}</ul>`),
+  offlineHistory: () => page('Verlauf', '<p class="claim">Keine Verbindung. Dafür brauchst du Internet.</p>'),
+
+  /* ---------- Laden und Fehler ---------- */
+  loading: () => page('Gruppe', '<p class="claim">Wird geladen …</p>'),
+  noNet: () => page('Gruppe', '<p class="claim">Keine Verbindung. Beim ersten Öffnen braucht die Gruppe Internet.</p>', btn('primary', 'none', 'Noch einmal versuchen')),
+  goneDeleted: () => page('Silvester im Harz', '<p class="claim">Diese Gruppe wurde gelöscht. Bis 30. Januar lässt sie sich wiederherstellen.</p>', btn('primary', 'main', 'Wiederherstellen') + btn('quiet', 'home', 'Aus meiner Liste entfernen')),
+  goneUnknown: () => page('Gruppe', '<p class="claim">Diese Gruppe gibt es nicht. Lass dir den Link noch einmal schicken.</p>', btn('quiet', 'home', 'Aus meiner Liste entfernen')),
+};
+const line = ([t, at, undo]) => `<li class="line"><span>${t}</span><span class="sub">${at}</span>${undo ? `<span class="effect">${btn('text', 'none', 'Wiederherstellen')}</span>` : ''}</li>`;
+
+/* ---------- Eingabe ---------- */
+const parse = (t) => { const m = /^(\d+)(?:,(\d{0,2}))?$/.exec(t); const c = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : 0; return c || null; };
+const typed = (v, before) => { const t = v.replace(/[\s€]/g, '').replace('.', ','); if (!/^\d{0,6}(,\d{0,2})?$/.test(t)) return before; const a = t.replace(/^0+(?=\d)/, ''); return a.startsWith(',') ? `0${a}` : a; };
+const joined = () => visible().filter((m) => S.draft.who === 'all' || S.draft.who.has(m.id)).map((m) => m.id);
+const newDraft = () => ({ id: null, amount: '', note: '', payer: S.me, who: 'all' });
+const draftOf = (e) => ({ id: e.id, amount: (e.cents / 100).toFixed(2).replace('.', ',').replace(',00', ''), note: e.note, payer: e.payer, who: new Set(e.who), whole: true });
+function changed() {
+  const e = S.entries.find((i) => i.id === S.draft.id), D = S.draft;
+  return parse(D.amount) !== e.cents || D.note.trim() !== e.note || D.payer !== e.payer || joined().join() !== e.who.join();
+}
+const say = (text, undo) => { S.notice = { text, undo }; };
+const show = (name) => { S.page = name; S.fresh = null; scrollTo(0, 0); };
+
+const DO = {
+  back() { S.notice = null; show(S.page === 'main' ? 'home' : S.page === 'history' ? 'info' : S.page === 'create' ? 'home' : 'main'); },
+  open: () => show('main'), home: () => show('home'), main: () => show('main'), create: () => show('create'), info: () => show('info'), history: () => show('history'), who: () => show('who'), settle: () => { S.notice = null; show('settle'); },
+  link() { S.link = ''; draw(); $('#link').focus(); }, created() { reset('one'); }, none() {},
+  iam(id) { S.me = id; show('main'); },
+  share: () => say('Hier öffnet sich das Teilen-Menü des Geräts'), copy: () => say('Link kopiert'), text: () => say('Hier öffnet sich das Teilen-Menü des Geräts'),
+  undo() { const { undo } = S.notice; S.notice = null; undo(); },
+  hide(id) { const m = S.members.find((i) => i.id === id); m.hidden = !m.hidden; },
+  new() { S.notice = null; S.draft = newDraft(); show('entry'); },
+  entry(id) { const e = S.entries.find((i) => i.id === id); S.notice = null; S.id = id; if (e.type === 'payment') return show('payment'); S.draft = draftOf(e); show('entry'); },
+  key(k) { const D = S.draft; D.amount = k === 'x' ? D.amount.slice(0, -1) : typed(D.whole ? k : D.amount + k, D.amount); D.whole = false; D.hint = ''; },
+  payer(id) { S.draft.payer = id; },
+  toggle(id) { const w = new Set(joined()); if (!w.delete(id)) w.add(id); S.draft.who = w.size === visible().length && !S.draft.id ? 'all' : w; S.draft.hint = ''; },
+  all() { const D = S.draft; D.who = joined().length === visible().length ? new Set() : D.id ? new Set(visible().map((m) => m.id)) : 'all'; D.hint = ''; },
+  add() { S.draft.adding = true; draw(); $('#name').focus(); },
+  save() {
+    const D = S.draft, cents = parse(D.amount), ids = joined();
+    if (!cents) { D.hint = 'Betrag fehlt'; return; }
+    if (!ids.length) { D.hint = 'Niemand gewählt'; return; }
+    const old = S.entries.find((i) => i.id === D.id), values = { payer: D.payer, who: ids, cents, note: D.note.trim() }, before = old && { ...old };
+    const e = old ?? { id: `n${Date.now()}`, type: 'expense', at: Date.now() };
+    Object.assign(e, values);
+    if (!old) S.entries.push(e);
+    S.planRev++;
+    say(old ? 'Geändert' : `${money(cents)} eingetragen`, () => { if (old) Object.assign(e, before); else e.deleted = true; S.planRev++; });
+    show('main'); S.fresh = e.id;
+  },
+  delete() { const e = S.entries.find((i) => i.id === (S.page === 'payment' ? S.id : S.draft.id)); e.deleted = true; const pay = e.type === 'payment'; say(pay ? 'Überweisung zurückgenommen' : 'Ausgabe gelöscht', () => { e.deleted = false; }); show('main'); },
+  tick(i) { const r = plan()[i]; if (r.paid) S.entries.find((e) => e.id === r.paid).deleted = true; else S.entries.push({ id: `p${Date.now()}`, type: 'payment', payer: r.from, who: [r.to], cents: r.cents, at: Date.now(), planRev: S.planRev, note: '' }); },
+};
+function draw() {
+  const { id, selectionStart } = document.activeElement ?? {};
+  $('#app').innerHTML = (PAGES[S.page])();
+  if (id && ['note', 'amount'].includes(id)) { const el = $(`#${id}`); if (el) { el.focus(); el.setSelectionRange(selectionStart, selectionStart); } }
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-do]'); if (!b || b.disabled) return; if (S.page === 'entry' && b.dataset.do !== 'undo') S.notice = null; DO[b.dataset.do](b.dataset.id); const { do: d, id } = b.dataset; if (!S.draft?.adding || d !== 'add') draw(); document.querySelector(`[data-do="${d}"]${id ? `[data-id="${id}"]` : ''}`)?.focus({ preventScroll: true }); });
+document.addEventListener('input', ({ target: t }) => {
+  if (t.id === 'note') { S.draft.note = t.value; if (S.draft.id) draw(); }
+  if (t.id === 'link') S.link = t.value;
+  if (t.id === 'amount') { S.draft.amount = typed(S.draft.whole ? t.value.slice(S.draft.amount.length) : t.value, S.draft.amount); S.draft.whole = false; S.draft.hint = ''; draw(); }
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'amount') { ev.preventDefault(); DO.save(); draw(); } if (ev.key === 'Enter' && ev.target.id === 'note') ev.target.blur(); });
+document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id !== 'adding') return; const name = $('#name').value.trim(); if (name && !S.members.some((m) => m.name === name)) { S.members.push({ id: name, name }); if (S.draft.who !== 'all') S.draft.who.add(name); } S.draft.adding = false; draw(); });
+
+/* ---------- Alle Zustände, ansteuerbar über den Hash ---------- */
+const entry = (more = {}, names) => () => { reset(names); S.page = 'entry'; S.draft = { ...newDraft(), ...more }; };
+const at = (name, more = {}, names) => () => { reset(names); Object.assign(S, more, { page: name }); };
+const tickAll = (test = () => true) => plan().forEach((r, i) => { if (test(r)) S.entries.push({ id: `t${i}`, type: 'payment', payer: r.from, who: [r.to], cents: r.cents, at: NOW, planRev: 1, note: '' }); });
+const STATES = {
+  Start: { 'start-leer': ['Erster Besuch', at('welcome')], 'start-fehler': ['Name fehlt', at('welcome', { err: true })], start: ['Mit Gruppen', at('home')], 'start-link': ['Unvollständiger Link', at('home', { link: 'https://deckel.app/g#7kQ2' })], anlegen: ['Neue Gruppe', at('create')] },
+  'Wer bist du?': { wer: ['Name wählen', at('who')], 'wer-doppelt': ['Name schon vergeben', at('who', { same: true })] },
+  Gruppe: { allein: ['Frisch angelegt', at('main', {}, 'one')], leer: ['Leer, mehrere Personen', at('main', {}, 'four')], gruppe: ['Du bekommst', at('main')], schuld: ['Du zahlst', at('main', { me: 'Finn' })], quitt: ['Quitt', () => { at('main')(); tickAll(); }],
+    eingetragen: ['Gerade eingetragen', () => { at('main')(); S.notice = { text: '86,40 € eingetragen', undo() {} }; S.fresh = 'e1'; }],
+    offline: ['Offline, Ausgabe wartet', at('main', { offline: true, held: [{ note: 'Bäcker', cents: 1460 }] })], abgelehnt: ['Nicht gesendet', at('main', { held: [{ note: 'Bäcker', cents: 1460, failed: 'Der Server hat die Eingabe abgelehnt.' }] })] },
+  Eintragen: { eintragen: ['Leer', entry()], 'eintragen-betrag': ['Mit Betrag', entry({ amount: '47,50', note: 'Pizza' })], 'eintragen-auswahl': ['Ben zahlt, ohne Eva', entry({ amount: '47,50', note: 'Pizza', payer: 'Ben', who: new Set(['Anna', 'Ben', 'Cem', 'Dana', 'Finn']) })],
+    'eintragen-einer': ['Nur für eine Person', entry({ amount: '47,50', who: new Set(['Ben']) })], 'eintragen-vier': ['4 Personen', entry({ amount: '1234,56' }, 'four')], 'eintragen-zwei': ['2 Personen', entry({ amount: '12' }, 'two')], 'eintragen-acht': ['8 Personen', entry({ amount: '47,50' }, 'eight')], 'eintragen-namen': ['Lange Namen, hoher Betrag', entry({ amount: '123456,78', payer: 'Maximilian', who: new Set(['Jonas', 'Maximilian', 'Alexandra', 'Hans-Joachim']) }, 'long')],
+    'eintragen-fehler': ['Betrag fehlt', entry({ hint: 'Betrag fehlt' })], 'eintragen-niemand': ['Niemand gewählt', entry({ amount: '47,50', who: new Set(), hint: 'Niemand gewählt' })], 'neue-person': ['Neue Person', entry({ amount: '47,50', adding: true })],
+    aendern: ['Ändern', () => { reset(); DO.entry('e5'); }], konflikt: ['Gleichzeitig geändert', () => { reset(); DO.entry('e5'); S.notice = { text: 'Das hat gerade jemand anderes geändert. Du siehst jetzt den neuen Stand.' }; }],
+    geloescht: ['Gelöschte Ausgabe', at('deleted')], 'eintrag-weg': ['Eintrag gibt es nicht', at('missing')], ueberweisung: ['Überweisung', at('payment', { id: 'e4' })] },
+  Abrechnen: { abrechnen: ['Du bekommst', at('settle')], 'abrechnen-schuld': ['Du überweist', at('settle', { me: 'Finn' })], 'abrechnen-erledigt': ['Abgehakt', () => { at('settle', { me: 'Finn' })(); tickAll((r) => r.from === 'Finn'); }], 'abrechnen-quitt': ['Alle quitt', () => { at('settle')(); tickAll(); }],
+    'abrechnen-ohne-mich': ['Du bist quitt', () => { at('settle')(); S.members.push({ id: 'Gast', name: 'Gast' }); S.me = 'Gast'; }], 'abrechnen-wartet': ['Ausgabe wartet', at('settle', { held: [{ note: 'Bäcker', cents: 1460 }], offline: true })], 'abrechnen-details': ['Aufgeklappt', at('settle', { details: true })] },
+  Gruppenseite: { info: ['Gruppe', at('info')], 'info-aendern': ['Name geändert, ausgeblendet', () => { at('info')(); S.members[1].edit = 'Benjamin'; S.members[3].hidden = true; }], verlauf: ['Verlauf', at('history')], 'verlauf-offline': ['Verlauf ohne Netz', at('offlineHistory')] },
+  'Laden und Fehler': { laedt: ['Lädt', at('loading')], 'ohne-netz': ['Erster Aufruf ohne Netz', at('noNet')], 'gruppe-geloescht': ['Gruppe gelöscht', at('goneDeleted')], 'gruppe-unbekannt': ['Gruppe unbekannt', at('goneUnknown')] },
+};
+const FLAT = Object.assign({}, ...Object.values(STATES));
+function route() {
+  const key = decodeURIComponent(location.hash.slice(1)), dark = new URLSearchParams(location.search).get('theme');
+  if (dark) document.documentElement.dataset.theme = dark;
+  document.body.classList.toggle('overview', !FLAT[key]);
+  if (FLAT[key]) { FLAT[key][1](); return draw(); }
+  const theme = dark === 'dark' ? 'dark' : 'light', other = theme === 'dark' ? 'light' : 'dark';
+  $('#app').innerHTML = `<div class="proto"><h1>Deckel, neuer Entwurf</h1><p>Jede Vorschau ist bedienbar. Der Name öffnet sie einzeln. <a href="?theme=${other}#">${other === 'dark' ? 'Dunkel' : 'Hell'} ansehen</a></p>${Object.entries(STATES).map(([group, list]) => `<h2>${group}</h2><div class="sheet">${Object.entries(list).map(([k, [label]]) => `<figure><figcaption><a href="?theme=${theme}#${k}">${label}</a> <code>#${k}</code></figcaption><iframe loading="lazy" title="${label}" src="?theme=${theme}#${k}"></iframe></figure>`).join('')}</div>`).join('')}</div>`;
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
