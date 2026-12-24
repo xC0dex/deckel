@@ -150,10 +150,10 @@ li + li { border-top: 1px solid var(--press); }
 .for .input { height: 44px; }
 /* Freier Platz geht zuerst an den Betrag. */
 .total { flex: 1 0 auto; max-height: 124px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.money { display: flex; align-items: baseline; flex: none; gap: .18em; max-width: 100%; font-size: clamp(44px, 6.8dvh, 60px); line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.money { display: flex; align-items: center; flex: none; gap: .18em; max-width: 100%; font-size: clamp(44px, 6.8dvh, 60px); line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .money.long { font-size: clamp(28px, 9vw, 40px); }
 /* Zu sehen ist die Kopie, damit jede Ziffer einzeln einspringen kann. Das echte Feld liegt durchsichtig darüber. */
-.digits { position: relative; font-kerning: none; }
+.digits { position: relative; font-kerning: none; white-space: nowrap; }
 .digits i { font-style: normal; }
 .digits b { display: inline-block; font-weight: inherit; animation: digit .34s var(--spring); }
 .whole .digits b { animation: none; }
@@ -161,6 +161,14 @@ li + li { border-top: 1px solid var(--press); }
 .money input { position: absolute; inset: 0 -3px 0 0; width: calc(100% + 3px); padding: 0; border: 0; border-radius: 6px; outline: 0; background: none; color: transparent; caret-color: var(--ink); }
 .money input::placeholder { color: transparent; }
 .money.whole .digits { border-radius: 6px; background: var(--fill); } /* Die nächste Ziffer ersetzt den ganzen Betrag. */
+/* Die Währung: ein Knopf, über dem durchsichtig die Auswahl des Geräts liegt. */
+.unit { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 4px; padding: 0 14px; border-radius: 99px; background: var(--fill); color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.unit::after { content: ""; width: 7px; height: 7px; translate: 0 -2px; rotate: 45deg; border: solid var(--edge); border-width: 0 2px 2px 0; }
+.unit select { position: absolute; inset: 0; width: 100%; opacity: 0; font: inherit; cursor: pointer; }
+.unit:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.euro { display: block; font-weight: 600; color: var(--ink); }
+.long .unit { gap: 6px; margin-left: 0; padding: 0 10px; font-size: 15px; }
+.long + .each { font-size: 14px; }
 .money { transform-origin: 0 50%; }
 .digits { transition: color .16s; }
 .money.empty { color: var(--edge); }
@@ -264,6 +272,9 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
   .pad .inline > .primary { padding: 0 14px; font-size: 16px; }
   .pad .input { padding: 0 12px; font-size: 16px; }
   .money.long { font-size: 24px; }
+  .unit { gap: 5px; margin-left: 0; padding: 0 10px; font-size: 15px; }
+  .long .unit::after { display: none; }
+  .total .each { font-size: 13px; }
   .share { grid-template-columns: 112px 1fr; gap: 12px; }
   .share :is(.primary, .quiet) { padding: 0 8px; font-size: 16px; }
 }

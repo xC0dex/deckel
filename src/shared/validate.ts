@@ -1,3 +1,4 @@
+import { isForeign, toEuroCents, type Original } from './currency';
 import { isId } from './key';
 import { LIMITS, TIMES } from './limits';
 import type { CreateGroup, PatchGroup, PutEntry, PutMember } from './types';
@@ -53,6 +54,17 @@ function flag(value: unknown): boolean {
   return value;
 }
 
+/** Der Euro-Betrag muss zum Kurs passen, sonst zeigte die Liste etwas anderes, als abgerechnet wird. */
+function original(value: unknown, cents: number): Original | null {
+  if (value === null || value === undefined) return null;
+  const v = object(value, ['currency', 'amount', 'rate']);
+  check(isForeign(v.currency));
+  check(typeof v.rate === 'number' && Number.isFinite(v.rate) && v.rate > 0);
+  const result = { currency: v.currency, amount: whole(v.amount, 1, LIMITS.cents), rate: v.rate };
+  check(toEuroCents(result) === cents);
+  return result;
+}
+
 const unique = (values: string[]) => new Set(values).size === values.length;
 export const sameName = (a: string, b: string) => nameKey(a) === nameKey(b);
 
@@ -88,14 +100,16 @@ export function parsePutMember(value: unknown): PutMember {
 }
 
 export function parsePutEntry(value: unknown, now: number): PutEntry {
-  const v = object(value, ['actor', 'base', 'type', 'payer', 'participants', 'cents', 'note', 'at', 'planRev', 'deleted']);
+  const v = object(value, ['actor', 'base', 'type', 'payer', 'participants', 'cents', 'original', 'note', 'at', 'planRev', 'deleted']);
   check(v.type === 'expense' || v.type === 'payment');
   check(Array.isArray(v.participants) && v.participants.length >= 1 && v.participants.length <= LIMITS.members);
   const participants = v.participants.map(id);
   check(unique(participants));
   const payer = id(v.payer);
   const payment = v.type === 'payment';
-  if (payment) check(participants.length === 1 && participants[0] !== payer);
+  const cents = whole(v.cents, 1, LIMITS.cents);
+  const paid = original(v.original, cents);
+  if (payment) check(participants.length === 1 && participants[0] !== payer && paid === null);
   else check(v.planRev === null || v.planRev === undefined);
   return {
     actor: actor(v.actor),
@@ -103,7 +117,8 @@ export function parsePutEntry(value: unknown, now: number): PutEntry {
     type: v.type,
     payer,
     participants,
-    cents: whole(v.cents, 1, LIMITS.cents),
+    cents,
+    original: paid,
     note: text(v.note, LIMITS.note, 0),
     // Geräteuhren gehen falsch. Einen Tag Vorlauf dulden, sonst zählt die Serverzeit.
     at: Math.min(whole(v.at, 0, Number.MAX_SAFE_INTEGER), now + TIMES.day),

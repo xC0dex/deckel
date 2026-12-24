@@ -7,7 +7,7 @@ import { cleanText } from '../shared/validate';
 import { isTemporary, request, type Failure, type Result } from './api';
 import type { AppStorage, Pending, Snapshot } from './storage';
 
-export type NewExpense = Pick<Entry, 'payer' | 'participants' | 'cents' | 'note'>;
+export type NewExpense = Pick<Entry, 'payer' | 'participants' | 'cents' | 'original' | 'note'>;
 type Problem = Pick<Failure, 'error' | 'name' | 'until'>;
 
 /** Alle Fristen in Millisekunden. Tests stellen sie kürzer. */

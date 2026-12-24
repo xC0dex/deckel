@@ -69,7 +69,7 @@ export function Group({ groupKey, view }: { groupKey: string; view: View }) {
   const known = me !== null && state.members.some((m) => m.id === me);
   if (!known || view.name === 'who') {
     return <Who session={session} state={state} known={known} onChosen={(id, stay) => {
-      storage.saveGroup({ key: groupKey, name: state.group.name, me: id });
+      storage.saveGroup({ ...storage.group(groupKey), key: groupKey, name: state.group.name, me: id });
       setMe(id);
       if (!stay) return;
       if (view.name === 'who') back();

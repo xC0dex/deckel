@@ -1,5 +1,5 @@
 /** Sprache der Oberfläche. Ohne DOM, damit testbar. Die eigene Person heißt überall "du". */
-import { formatCents } from '../core/money';
+import { formatCents, formatMoney } from '../core/money';
 import { split } from '../core/settle';
 import type { Entry, HistoryItem, Member } from '../shared/types';
 
@@ -24,10 +24,14 @@ export function forWhom(circle: Circle, ids: string[]): string {
   return `${ids.length} Leute`;
 }
 
+/** Was wirklich bezahlt wurde, in der Währung von dort. */
+export const priceOf = ({ cents, original }: Pick<Entry, 'cents' | 'original'>) =>
+  (original ? formatMoney(original.amount, original.currency) : formatCents(cents));
+
 /** "Ben hat 47,50 € bezahlt". Für wen, steht nur dabei, wenn nicht alle dabei sind. */
-export function paidText(circle: Circle, { payer, participants, cents }: Pick<Entry, 'payer' | 'participants' | 'cents'>): string {
+export function paidText(circle: Circle, { payer, participants, ...money }: Pick<Entry, 'payer' | 'participants' | 'cents' | 'original'>): string {
   const whom = forWhom(circle, participants);
-  return `${who(circle, payer)} ${payer === circle.me ? 'hast' : 'hat'} ${formatCents(cents)} bezahlt${whom === 'alle' ? '' : `, für ${whom}`}`;
+  return `${who(circle, payer)} ${payer === circle.me ? 'hast' : 'hat'} ${priceOf(money)} bezahlt${whom === 'alle' ? '' : `, für ${whom}`}`;
 }
 
 /** "Finn hat dir 20,00 € überwiesen" */
@@ -83,7 +87,7 @@ export function historyText(circle: Circle, item: HistoryItem, entry: Entry | un
   if (item.action === 'member_added' && item.actor === item.target) return `${actor} ${mine ? 'bist' : 'ist'} beigetreten`;
 
   // Bekannt ist nur der heutige Betrag. An älteren Zeilen wäre er womöglich falsch.
-  const amount = entry?.rev === item.rev ? ` (${formatCents(entry.cents)})` : '';
+  const amount = entry?.rev === item.rev ? ` (${priceOf(entry)})` : '';
   const entryName = !entry ? 'einen Eintrag'
     : `${entry.type === 'payment' ? 'eine Überweisung' : entry.note ? `„${entry.note}“` : 'eine Ausgabe'}${amount}`;
   const target = item.target ?? '';

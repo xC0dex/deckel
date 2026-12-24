@@ -1,3 +1,4 @@
+import type { Currency } from '../shared/currency';
 import { LIMITS } from '../shared/limits';
 
 /** "15", "15,5", "1.234,50" oder "15.50" -> Cent. Ungültig oder 0 -> null. */
@@ -11,8 +12,14 @@ export function parseCents(text: string): number | null {
   return cents > 0 && cents <= LIMITS.cents ? cents : null;
 }
 
-const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-export const formatCents = (cents: number) => euro.format(cents / 100);
+const formats = new Map<Currency, Intl.NumberFormat>();
+/** "350,00 DKK". Mit Kürzel, weil „kr“ in Dänemark und Schweden Verschiedenes heißt. */
+export function formatMoney(amount: number, currency: Currency): string {
+  let format = formats.get(currency);
+  if (!format) formats.set(currency, format = new Intl.NumberFormat('de-DE', { style: 'currency', currency }));
+  return format.format(amount / 100);
+}
+export const formatCents = (cents: number) => formatMoney(cents, 'EUR');
 
 /** Cent als Text für das Eingabefeld: 1500 -> "15", 1550 -> "15,50". */
 export const centsToInput = (cents: number) =>

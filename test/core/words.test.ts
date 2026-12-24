@@ -24,6 +24,7 @@ test('Zeilen der Liste: für wen nur, wenn nicht alle dabei sind', () => {
   const all = ['a', 'b', 'c', 'd', 'e'];
   expect(plain(paidText(circle, { payer: 'b', participants: all, cents: 4750 }))).toBe('Ben hat 47,50 € bezahlt');
   expect(plain(paidText(circle, { payer: 'a', participants: ['a', 'b'], cents: 4750 }))).toBe('Du hast 47,50 € bezahlt, für dich und Ben');
+  expect(plain(paidText(circle, { payer: 'b', participants: all, cents: 4682, original: { currency: 'DKK', amount: 35000, rate: 7.4756 } }))).toBe('Ben hat 350,00 DKK bezahlt');
   expect(plain(transferText(circle, { payer: 'e', participants: ['a'], cents: 2000 }))).toBe('Eva hat dir 20,00 € überwiesen');
 });
 

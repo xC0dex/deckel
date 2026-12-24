@@ -1,6 +1,7 @@
 /** Eingang: prüft Schlüssel, Größe und Limits und reicht an das Durable Object der Gruppe weiter. */
 import { isKey } from '../shared/key';
 import { API, LIMITS, PROTOCOL } from '../shared/limits';
+import { fetchRates } from './rates';
 import { fail } from './respond';
 
 export { Group } from './group';
@@ -32,9 +33,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   const key = live ? keyFromProtocol(request) : keyFromHeader(request);
   if (key === null) return fail(401, 'unauthorized');
-  const name = await sha256(key);
-
   const path = url.pathname.slice(API.length);
+  // Für alle Gruppen gleich, also ohne Umweg über eine.
+  if (path === '/rates' && request.method === 'GET') return Response.json(await fetchRates());
+
+  const name = await sha256(key);
   let body: string | null = null;
   if (request.method !== 'GET') {
     if (path === '/group' && request.method === 'POST' && !(await env.LIMIT_CREATE.limit({ key: ip })).success) {

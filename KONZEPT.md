@@ -40,13 +40,14 @@ Gestaltung, Texte und alle Zustände stehen in [DESIGN.md](DESIGN.md).
 - Beliebig viele Gruppen, Beitritt per Link oder QR-Code
 - Personen auch ohne eigenes Gerät (Anna kann für Oma eintragen)
 - Gleichmäßig teilen unter allen Ausgewählten
+- Ausgaben in dänischen und schwedischen Kronen, abgerechnet wird in Euro
 - Minimale Zahl an Überweisungen, Abhaken
 - Live-Abgleich, Verlauf („Anna hat Pizza geändert“), Rückgängig
 - Offline lesen und neue Ausgaben eintragen
 - Export als Datei, Abrechnung als Text teilen
 - Installierbar auf dem Home-Bildschirm
 
-**Bewusst nicht in Version 1:** ungleiche Anteile, andere Währungen, Fotos von Belegen, Push-Nachrichten, Teilzahlungen, App Store, Übernahme alter Daten aus `quitt`.
+**Bewusst nicht in Version 1:** ungleiche Anteile, Abrechnen in anderer Währung als Euro, Fotos von Belegen, Push-Nachrichten, Teilzahlungen, App Store, Übernahme alter Daten aus `quitt`.
 
 **Anders als in der alten App:** Die Ebene „Anlass“ entfällt. Eine Gruppe ist der Anlass, läuft durchgehend und muss nicht „beendet“ werden. Skiurlaub und Silvester sind einfach zwei Gruppen.
 
@@ -75,7 +76,7 @@ Durable Object „Group“, eines je Gruppe, Speicherort EU
 | Nicht KV | verworfen | Änderungen kommen verzögert an, das passt nicht zu Geld. |
 | Hosting | Worker mit statischen Dateien | App und API unter einer Adresse, ein Deployment, kein CORS. |
 | Oberfläche | TypeScript, Vite, Preact | Live-Änderungen dürfen eine laufende Eingabe nicht stören, das ist von Hand fehleranfällig. |
-| API | ohne Framework | Sieben Routen brauchen keines. |
+| API | ohne Framework | Acht Routen brauchen keines. |
 | Rechenlogik | gemeinsames Modul | Browser und Server rechnen mit demselben Code. |
 
 ## 5. Link, Zugang und Vertrauen
@@ -103,7 +104,7 @@ Link: `https://<domain>/g#<schlüssel>`
 |---|---|
 | `group_info` (eine Zeile) | `schema_version`, `name`, `rev`, `plan_rev`, `created_at`, `last_seen_at`, `deleted_at` |
 | `members` | `id`, `name`, `position`, `hidden`, `rev` |
-| `entries` | `id`, `type` (`expense` / `payment`), `payer_id`, `participants` (JSON-Liste), `amount_cents`, `note`, `at`, `plan_rev` (nur Zahlung), `deleted`, `rev` |
+| `entries` | `id`, `type` (`expense` / `payment`), `payer_id`, `participants` (JSON-Liste), `amount_cents`, `note`, `at`, `plan_rev` (nur Zahlung), `deleted`, `rev`, `original` (JSON, nur bei fremder Währung) |
 | `history` | `rev`, `at`, `actor_id`, `action`, `target_id`. Die neuesten 500. |
 
 - `rev` steigt mit jeder Änderung der Gruppe um 1. Jede Zeile merkt sich, bei welchem `rev` sie zuletzt geändert wurde.
@@ -117,7 +118,7 @@ Link: `https://<domain>/g#<schlüssel>`
 
 **Auf dem Gerät:** Liste meiner Gruppen (Schlüssel, Name, wer ich bin), letzter Stand jeder Gruppe, Warteschlange.
 
-**Schema:** Tabellen entstehen erst beim Anlegen einer Gruppe. Bestehende Gruppen aktualisieren sich beim nächsten Öffnen selbst.
+**Schema:** Tabellen entstehen erst beim Anlegen einer Gruppe. Bestehende Gruppen aktualisieren sich beim nächsten Öffnen selbst (`MIGRATIONS` in `group.ts`).
 
 ## 7. API
 
@@ -132,6 +133,7 @@ Alle Anfragen tragen den Schlüssel im Header. Pfade beginnen mit `/api/v1`. Pas
 | `PUT /members/:id` | Person anlegen, umbenennen, ausblenden |
 | `PUT /entries/:id` | Eintrag anlegen, ändern, löschen, wiederherstellen |
 | `GET /history` | Verlauf |
+| `GET /rates` | Tageskurse, für alle Gruppen gleich |
 
 **Eine Form für alles:** Jede Antwort und jede Live-Nachricht ist `{ since, rev, group, members[], entries[] }` und enthält auch Gelöschtes. Sie umfasst immer **alle** Änderungen nach `since`. Auch Schreibanfragen schicken ihr `since` mit, so entsteht nie eine Lücke.
 
@@ -198,6 +200,17 @@ Daraus folgt:
 ### Rückgängig
 
 „Rückgängig“ direkt nach einer Aktion sendet die umgekehrte Änderung als ganz normale Änderung. Ist eine neue Ausgabe noch unterwegs, wird sie zu Ende gesendet und dann gelöscht. Das klappt auch nach einem Neustart der App. Hat inzwischen jemand anderes die Zeile geändert, kommt `409 stale`. Gelöschte Einträge lassen sich auch später im Verlauf wiederherstellen.
+
+### Fremde Währungen
+
+- **Gerechnet wird nur in Euro.** `amount_cents` ist immer der Euro-Betrag. Aufteilung und Abrechnung wissen nichts von Währungen.
+- `original` merkt sich Währung, bezahlten Betrag und Kurs. Der Server rechnet nach und lehnt ab, was nicht zusammenpasst.
+- **Der Kurs bleibt am Eintrag.** Neue Kurse ändern nie alte Ausgaben. Auch wer später den Betrag korrigiert, rechnet mit dem Kurs von damals.
+- **Quelle:** Referenzkurse der EZB, ohne Anmeldung. Visa und Mastercard verlangen für ihre Schnittstellen Zugangsdaten und eine Freischaltung, das passt nicht zum Selbsthosten.
+- **Abruf:** Das Gerät fragt höchstens einmal am Tag, und erst beim Öffnen von „Eintragen“. Der Worker holt die Kurse bei der EZB. Dorthin gehen keine Daten der Gruppe.
+- Am Wochenende und an Feiertagen gilt der letzte Kurs, ohne Netz der zuletzt geladene. Gibt es noch gar keinen, geht nur Euro.
+- Die Bank rechnet oft etwas anders ab. Wer es genau will, trägt den abgebuchten Euro-Betrag ein.
+- **Weitere Währung:** eine Zeile in `src/shared/currency.ts`.
 
 ### Rechenregeln
 

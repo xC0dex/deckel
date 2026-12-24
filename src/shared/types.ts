@@ -1,4 +1,5 @@
 /** Datenformen, die App und Server teilen. Beträge sind immer ganze Cent. */
+import type { Original } from './currency';
 
 export interface Member {
   id: string;
@@ -15,7 +16,10 @@ export interface Entry {
   payer: string;
   /** Für wen. Bei einer Zahlung genau eine Person: der Empfänger. */
   participants: string[];
+  /** Immer Euro. Damit rechnet alles. */
   cents: number;
+  /** Nur bei Ausgaben in fremder Währung. Fehlt auf Geräten, die den Eintrag noch aus der Zeit davor kennen. */
+  original?: Original | null;
   note: string;
   /** Zeitpunkt laut Gerät, damit offline Eingetragenes das richtige Datum hat. */
   at: number;

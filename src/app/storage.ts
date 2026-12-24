@@ -1,4 +1,5 @@
 /** Was dieses Gerät sich merkt. Der Server hat die Wahrheit, hier liegt nur eine Kopie. */
+import type { Currency, Rates } from '../shared/currency';
 import type { Delta, ErrorCode, PutEntry } from '../shared/types';
 
 export interface SavedGroup {
@@ -6,6 +7,8 @@ export interface SavedGroup {
   name: string;
   /** Wer ich in dieser Gruppe bin. */
   me: string | null;
+  /** Womit ich hier zuletzt bezahlt habe. Im Urlaub wählt man sie so nur einmal. */
+  currency?: Currency;
 }
 
 export type Snapshot = Omit<Delta, 'since'>;
@@ -24,6 +27,7 @@ export interface Pending {
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const GROUPS = 'deckel.groups';
+const RATES = 'deckel.rates';
 const snapshotKey = (key: string) => `deckel.snapshot.${key}`;
 const pendingKey = (key: string) => `deckel.pending.${key}`;
 
@@ -67,6 +71,8 @@ export function createStorage(store: () => KeyValue) {
         store().removeItem(pendingKey(key));
       } catch { /* Ohne Speicher gibt es nichts zu löschen. */ }
     },
+    rates: () => read<{ day: string; rates: Rates } | null>(RATES, null),
+    saveRates: (value: { day: string; rates: Rates }) => write(RATES, value),
     snapshot: (key: string) => read<Snapshot | null>(snapshotKey(key), null),
     saveSnapshot: (key: string, value: Snapshot) => write(snapshotKey(key), value),
     pending: (key: string) => read<Pending[]>(pendingKey(key), []),

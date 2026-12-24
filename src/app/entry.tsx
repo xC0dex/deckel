@@ -1,17 +1,19 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { formatCents } from '../core/money';
+import { currencyOf, FOREIGN_CODES, nameOf, type Currency, type Rates } from '../shared/currency';
 import { LIMITS } from '../shared/limits';
 import type { Entry } from '../shared/types';
 import { explain, type Result } from './api';
-import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, press, toggle, typed, unpackDraft, type Draft } from './draft';
+import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft } from './draft';
 import { markFresh, type GroupProps } from './group';
 import { calm, useGlide } from './motion';
 import { NoticeBar, say } from './notice';
+import { loadRates } from './rates';
 import { atOnce, back, here } from './router';
-import { drafts } from './storage';
+import { drafts, storage } from './storage';
 import { Action, Bar, focusNow, InlineForm, LEAVING, Page, Tick, useAction, usePersonId } from './ui';
-import { dayOf, eachText, timeOf, transferText, who } from './words';
+import { dayOf, eachText, priceOf, timeOf, transferText, who } from './words';
 
 export function EntryPage({ id, ...props }: GroupProps & { id: string | null }) {
   // Der Stand beim Öffnen. Kommt währenddessen eine Änderung herein, bleibt die Eingabe unberührt.
@@ -38,10 +40,10 @@ async function change({ session, me, entry, reload }: EditProps, values: Partial
     return;
   }
   const after = confirmedRow(result, entry.id);
-  const { payer, participants, cents, note, deleted } = entry;
+  const { payer, participants, cents, original, note, deleted } = entry;
   markFresh(entry.id);
   const report = () => say(text, after && (async () => {
-    const undone = await session.put(me, after, { payer, participants, cents, note, deleted });
+    const undone = await session.put(me, after, { payer, participants, cents, original, note, deleted });
     if (!undone.ok) say(explain(undone.error));
   }));
   // Wer beim Warten schon zurückging, landete sonst eine Seite zu weit.
@@ -72,20 +74,24 @@ function Payment(props: EditProps) {
 /** Maus und Tastatur: Dort tippt man auf echten Tasten. */
 const atDesk = () => matchMedia('(hover: hover) and (pointer: fine) and (min-width: 600px)').matches;
 
-const MISSING = { amount: 'Betrag fehlt', amount_invalid: 'Betrag prüfen', who: 'Niemand gewählt' };
+const MISSING = { amount: 'Betrag fehlt', amount_invalid: 'Betrag prüfen', rate: 'Kein Kurs da, bitte Euro eintragen', who: 'Niemand gewählt' };
 
 /** Betrag, Zahler, Beteiligte und Ziffern stehen gleichzeitig da. Jede Entscheidung ist ein Tipp. */
 function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null; reload: () => void }) {
   const { session, state: { members }, me } = props;
   const circle = { members, me };
-  const [draft, setDraft] = useState(() => (entry ? draftOf(entry) : unpackDraft(drafts.read(session.key), members) ?? newDraft(me)));
+  const [draft, setDraft] = useState(() => (entry ? draftOf(entry) : unpackDraft(drafts.read(session.key), members) ?? newDraft(me, currencyOf(storage.group(session.key)?.currency))));
+  const [today, setToday] = useState<Rates>(() => storage.rates()?.rates ?? {});
+  const rates = ratesFor(today, entry);
+  const updateRates = () => void loadRates(session.key).then(setToday);
+  useEffect(updateRates, []);
   // Der ganze gespeicherte Betrag ist markiert: Die erste Ziffer ersetzt ihn.
   const [whole, setWhole] = useState(entry !== null);
   const [hint, setHint] = useState('');
   const [newName, setNewName] = useState<string | null>(null);
   const person = usePersonId();
   const amount = useRef<HTMLInputElement>(null);
-  const money = useGlide<HTMLLabelElement>(true);
+  const money = useGlide<HTMLDivElement>(true);
   const digits = useGlide<HTMLElement>(true);
   const body = useGlide<HTMLDivElement>();
   const track = useGlide<HTMLDivElement>();
@@ -96,7 +102,7 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   useEffect(() => () => { if (!entry) drafts.clear(session.key); }, []);
 
   const people = choicesFor(draft, members).sort((a, b) => Number(b.id === me) - Number(a.id === me));
-  const { cents, participants, missing } = check(draft, members);
+  const { cents, original, participants, missing } = check(draft, members, rates);
   const all = people.every((m) => participants.includes(m.id));
   // Was ich jetzt eintrage, zahle nur ich. Wer später beitritt, übernimmt nichts davon.
   const alone = people.length === 1;
@@ -122,6 +128,11 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
 
   const edit = (next: (draft: Draft) => Draft) => { setDraft(next); setHint(''); };
   const setAmount = (next: (before: string) => string) => { edit((d) => ({ ...d, amount: next(d.amount) })); setWhole(false); };
+  function setCurrency(currency: Currency) {
+    edit((d) => ({ ...d, currency }));
+    // Beim Öffnen war vielleicht kein Netz da.
+    if (currency !== 'EUR' && !rates[currency]) updateRates();
+  }
   const markWhole = () => { if (whole) amount.current?.select(); };
 
   async function addPerson(name: string) {
@@ -147,13 +158,15 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
       document.querySelector<HTMLInputElement>('.for .input')?.focus();
       return;
     }
-    const values = { payer: draft.payer, participants, cents, note: draft.note.trim() };
+    const values = { payer: draft.payer, participants, cents, original, note: draft.note.trim() };
     if (entry) return change({ ...props, entry, reload }, values, 'Geändert');
     const id = session.add(me, values);
     if (!id) return say('Dein Browser speichert hier nichts. Öffne die Seite in einem normalen Fenster.');
     drafts.clear(session.key);
+    const saved = storage.group(session.key);
+    if (saved && saved.currency !== draft.currency) storage.saveGroup({ ...saved, currency: draft.currency });
     markFresh(id, true);
-    back({ top: true, then: () => say(`${formatCents(cents)} eingetragen`, async () => {
+    back({ top: true, then: () => say(`${priceOf(values)} eingetragen`, async () => {
       const undone = await session.undoAdd(me, id);
       if (undone && !undone.ok) say(explain(undone.error));
     }) });
@@ -179,14 +192,16 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
       {/* Eine Meldung liegt hier über den Ziffern. Wer weitermacht, hat sie gelesen. */}
       <div class="body" ref={body} onClickCapture={() => say(null)}>
         <div class="total">
-          <label ref={money} class={`money ${long ? 'long' : ''} ${whole ? 'whole' : ''} ${draft.amount ? '' : 'empty'}`}>
-            <span class="digits"><i aria-hidden="true" ref={digits}>{[...(draft.amount || '0')].map((digit, i) => <b key={`${i}${digit}`}>{digit}</b>)}</i>
-              <input ref={amount} inputMode="none" autocomplete="off" placeholder="0" aria-label="Betrag in Euro" value={draft.amount} onFocus={markWhole} onClick={markWhole}
+          <div ref={money} class={`money ${long ? 'long' : ''} ${whole ? 'whole' : ''} ${draft.amount ? '' : 'empty'}`}>
+            <label class="digits"><i aria-hidden="true" ref={digits}>{[...(draft.amount || '0')].map((digit, i) => <b key={`${i}${digit}`}>{digit}</b>)}</i>
+              <input ref={amount} inputMode="none" autocomplete="off" placeholder="0" aria-label={`Betrag in ${nameOf(draft.currency)}`} value={draft.amount} onFocus={markWhole} onClick={markWhole}
                 onInput={(e) => { const next = typed(e.currentTarget.value, draft.amount); e.currentTarget.value = next; setAmount(() => next); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} /></span>
-            <span aria-hidden="true">€</span>
-          </label>
-          <p class="each">{hint ? <span class="bad" role="alert">{hint}</span> : cents !== null && eachText(circle, { payer: draft.payer, participants, cents })}</p>
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} /></label>
+            <CurrencyPicker value={draft.currency} rates={rates} onPick={setCurrency} />
+          </div>
+          <p class="each">{hint ? <span class="bad" role="alert">{hint}</span> : cents !== null ? <>
+            {original && <span class="euro">= {formatCents(cents)}</span>}{eachText(circle, { payer: draft.payer, participants, cents })}
+          </> : missing === 'rate' && 'Noch kein Kurs'}</p>
         </div>
 
         {!alone && <section class="payer">
@@ -227,6 +242,17 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
     </main>
   );
 }
+
+const perEuro = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Sieht aus wie ein Knopf, öffnet aber die Auswahl des Geräts. Die braucht hier keinen Platz, egal wie viele Währungen es gibt. */
+const CurrencyPicker = ({ value, rates, onPick }: { value: Currency; rates: Rates; onPick: (currency: Currency) => void }) => (
+  <span class="unit"><span aria-hidden="true">{value === 'EUR' ? '€' : value}</span>
+    <select aria-label="Währung" value={value} onChange={(e) => onPick(currencyOf(e.currentTarget.value))}>
+      <option value="EUR">Euro</option>
+      {FOREIGN_CODES.map((code) => <option key={code} value={code}>{nameOf(code)}{rates[code] ? ` (1 € = ${perEuro.format(rates[code])})` : ''}</option>)}
+    </select></span>
+);
 
 const Pad = ({ onKey }: { onKey: (key: string) => void }) => (
   <div class="keys" role="group" aria-label="Ziffern">

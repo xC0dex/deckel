@@ -107,7 +107,7 @@ Gruppenname im Kopf, „Wer bist du?“, alle sichtbaren Namen als große Fläch
 
 **Liste** nach Tagen, neueste zuerst. Die ganze Zeile öffnet den Eintrag.
 
-- Links fett die Notiz (sonst „Ausgabe“), darunter „Ben hat 47,50 € bezahlt“. Nur wenn nicht alle dabei sind, geht es weiter: „, für alle außer Eva“, „, für dich und Ben“, „, für 3 Leute“ (`forWhom`, bei `alle` weglassen).
+- Links fett die Notiz (sonst „Ausgabe“), darunter „Ben hat 47,50 € bezahlt“. In fremder Währung steht hier der bezahlte Betrag: „Ben hat 350,00 DKK bezahlt“. Nur wenn nicht alle dabei sind, geht es weiter: „, für alle außer Eva“, „, für dich und Ben“, „, für 3 Leute“ (`forWhom`, bei `alle` weglassen).
 - Rechts nur **eine** Zahl: was es für mich heißt. `+72,00 €` grün, `−3,70 €` orange, „ohne dich“ grau, bei 0 nichts. Vorgelesen mit „Für dich“ davor.
 - Überweisung: ein Satz ohne Zahl rechts, „Finn hat dir 20,00 € überwiesen“.
 
@@ -131,7 +131,7 @@ Gruppenname im Kopf, „Wer bist du?“, alle sichtbaren Namen als große Fläch
 Von oben nach unten, alles gleichzeitig sichtbar:
 
 1. **Kopfzeile:** Zurück und das Feld „Wofür? (optional)“ anstelle eines Seitentitels. Beim Ändern rechts „Löschen“. Der Titel „Eintragen“ / „Ändern“ bleibt als unsichtbares `h1`.
-2. **Betrag** groß links, rechts daneben „je 9,50 €“ (`eachText` wie heute).
+2. **Betrag** groß links, dahinter die Währung als Pille („€“, „DKK“, „SEK“), rechts „je 9,50 €“ (`eachText`). In fremder Währung darüber fett der Euro-Betrag: „= 46,82 €“. Der Prototyp zeigt die Pille noch nicht.
 3. **„Wer hat bezahlt?“** Schiene mit allen Namen, genau einer schwarz gefüllt. Ein Tipp wechselt.
 4. **„Für wen?“** Kacheln mit Haken, ein Tipp schaltet eine Person um. In der Überschriftenzeile rechts „Neue Person“ und der Haken „Alle“ (ab 3 Personen).
 5. **Ziffern** `1–9 , 0 ⌫`, ohne Tastenrahmen.
@@ -149,12 +149,13 @@ Von oben nach unten, alles gleichzeitig sichtbar:
 **Verhalten**
 
 - Start: Betrag leer („0 €“ grau), Zahler Du, alle dabei. Kein Fokus auf dem Handy.
+- **Währung:** Ein Tipp öffnet die Auswahl des Geräts, der Kurs steht dabei: „Dänische Kronen (1 € = 7,48)“. Die getippten Ziffern bleiben. Vorausgewählt ist, was dieses Gerät in der Gruppe zuletzt benutzt hat. Immer „DKK“ und „SEK“, nie „kr“, denn das heißt in beiden Ländern Verschiedenes.
 - „Alle“: Sind alle dabei, wählt es alle ab, sonst alle aus.
 - **Ändern:** Der Betrag ist grau hinterlegt (`.whole`). Die erste Ziffer ersetzt ihn ganz, die Löschtaste nimmt nur die letzte Stelle weg. Danach verschwindet die Hinterlegung. Mit echter Tastatur: beim Fokus alles markieren.
 - **Neue Person:** Die Überschriftenzeile wird zu Feld „Name“ und „Hinzufügen“, mit Fokus im selben Tipp (`atOnce`). Enter genügt. Die Person ist danach dabei. Leeres Feld + Enter oder Zurück schließt es.
 - Systemtastatur für „Wofür?“ und „Name“ legt sich auf dem iPhone einfach über die Ziffern. Der Zustand `typing` und die 200-ms-Verzögerung entfallen. Auf Android blendet eine CSS-Regel die Ziffern aus.
 - „Fertig“ in „Wofür?“ schließt nur die Tastatur, es speichert nicht.
-- **Fehlt etwas**, bleibt der Knopf aktiv. Der Tipp zeigt rechts neben dem Betrag in Orange „Betrag fehlt“, „Betrag prüfen“, „Niemand gewählt“ oder „Neue Person erst hinzufügen“ (`role="alert"`). Die nächste Eingabe räumt es weg.
+- **Fehlt etwas**, bleibt der Knopf aktiv. Der Tipp zeigt rechts neben dem Betrag in Orange „Betrag fehlt“, „Betrag prüfen“, „Niemand gewählt“, „Kein Kurs da, bitte Euro eintragen“ oder „Neue Person erst hinzufügen“ (`role="alert"`). Die nächste Eingabe räumt es weg.
 - „Speichern“ ist erst nach einer Änderung aktiv.
 - Danach zurück zur Gruppe: „47,50 € eingetragen“, „Geändert“, „Ausgabe gelöscht“, jeweils mit „Rückgängig“.
 - Betragsfeld bleibt ein echtes `<input inputmode="none">`. Eine unsichtbare Kopie der Ziffern (`.digits i`) gibt ihm die Breite, das ersetzt `field-sizing`.

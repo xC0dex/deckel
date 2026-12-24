@@ -1,6 +1,7 @@
 /** Eine Gruppe mit eigener Datenbank. Alle Änderungen laufen hier nacheinander durch. */
 import { DurableObject } from 'cloudflare:workers';
 import { plan } from '../core/settle';
+import type { Original } from '../shared/currency';
 import { isId } from '../shared/key';
 import { LIMITS, PROTOCOL, TIMES } from '../shared/limits';
 import type { Action, Delta, Entry, HistoryItem, Member } from '../shared/types';
@@ -35,7 +36,8 @@ CREATE TABLE entries (
   at INTEGER NOT NULL,
   plan_rev INTEGER,
   deleted INTEGER NOT NULL,
-  rev INTEGER NOT NULL
+  rev INTEGER NOT NULL,
+  original TEXT
 ) WITHOUT ROWID;
 CREATE INDEX entries_rev ON entries (rev);
 CREATE UNIQUE INDEX one_tick ON entries (plan_rev, payer_id, participants) WHERE type = 'payment' AND deleted = 0;
@@ -47,20 +49,24 @@ CREATE TABLE history (
   target_id TEXT
 );`;
 
+const SCHEMA_VERSION = 2;
+/** Schritte für bestehende Gruppen: Der erste führt von Version 1 zu 2. Diese Liste wächst nur. */
+const MIGRATIONS = ['ALTER TABLE entries ADD COLUMN original TEXT'];
+
 type Info = {
-  name: string; rev: number; plan_rev: number;
+  schema_version: number; name: string; rev: number; plan_rev: number;
   created_at: number; last_seen_at: number; deleted_at: number | null;
 };
 type MemberRow = { id: string; name: string; position: number; hidden: number; rev: number };
 type EntryRow = {
   id: string; type: Entry['type']; payer_id: string; participants: string; amount_cents: number;
-  note: string; at: number; plan_rev: number | null; deleted: number; rev: number;
+  note: string; at: number; plan_rev: number | null; deleted: number; rev: number; original: string | null;
 };
 
 const toMember = (r: MemberRow): Member => ({ ...r, hidden: r.hidden === 1 });
 const toEntry = (r: EntryRow): Entry => ({
   id: r.id, type: r.type, payer: r.payer_id, participants: JSON.parse(r.participants) as string[],
-  cents: r.amount_cents, note: r.note, at: r.at, planRev: r.plan_rev, deleted: r.deleted === 1, rev: r.rev,
+  cents: r.amount_cents, original: r.original === null ? null : JSON.parse(r.original) as Original, note: r.note, at: r.at, planRev: r.plan_rev, deleted: r.deleted === 1, rev: r.rev,
 });
 
 export class Group extends DurableObject<Env> {
@@ -123,7 +129,17 @@ export class Group extends DurableObject<Env> {
   /** null, wenn es die Gruppe nicht gibt. Legt dabei nichts an. */
   private info(): Info | null {
     const exists = this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'group_info'").toArray();
-    return exists.length === 0 ? null : this.sql.exec<Info>('SELECT * FROM group_info').one();
+    if (exists.length === 0) return null;
+    const info = this.sql.exec<Info>('SELECT * FROM group_info').one();
+    if (info.schema_version < SCHEMA_VERSION) this.migrate(info.schema_version);
+    return info;
+  }
+
+  private migrate(from: number) {
+    this.ctx.storage.transactionSync(() => {
+      for (const step of MIGRATIONS.slice(from - 1)) this.sql.exec(step);
+      this.sql.exec('UPDATE group_info SET schema_version = ?', SCHEMA_VERSION);
+    });
   }
 
   private members(since = 0): Member[] {
@@ -182,7 +198,7 @@ export class Group extends DurableObject<Env> {
     const now = Date.now();
     this.ctx.storage.transactionSync(() => {
       this.sql.exec(SCHEMA);
-      this.sql.exec('INSERT INTO group_info VALUES (1, 1, ?, 1, 1, ?, ?, NULL)', input.name, now, now);
+      this.sql.exec('INSERT INTO group_info VALUES (1, ?, ?, 1, 1, ?, ?, NULL)', SCHEMA_VERSION, input.name, now, now);
       input.members.forEach((m, position) =>
         this.sql.exec('INSERT INTO members VALUES (?, ?, ?, 0, 1)', m.id, m.name, position));
       this.sql.exec("INSERT INTO history VALUES (1, ?, ?, 'group_created', NULL)", now, input.members[0]!.id);
@@ -292,12 +308,13 @@ export class Group extends DurableObject<Env> {
         : values.deleted ? 'entry_deleted' : 'entry_restored';
     this.commit(info, actor, action, id, (rev) => {
       this.sql.exec(
-        `INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET payer_id = excluded.payer_id, participants = excluded.participants,
            amount_cents = excluded.amount_cents, note = excluded.note, at = excluded.at,
-           deleted = excluded.deleted, rev = excluded.rev`,
+           deleted = excluded.deleted, rev = excluded.rev, original = excluded.original`,
         id, values.type, values.payer, JSON.stringify(values.participants), values.cents,
-        values.note, values.at, values.planRev, values.deleted ? 1 : 0, rev);
+        values.note, values.at, values.planRev, values.deleted ? 1 : 0, rev,
+        values.original ? JSON.stringify(values.original) : null);
       if (newPlan) this.sql.exec('UPDATE group_info SET plan_rev = ?', rev);
     });
     return done();
@@ -390,5 +407,7 @@ function parseSince(value: string | null): number {
 type Values = Omit<Entry, 'id' | 'rev'>;
 const sameMoney = (a: Values, b: Values) =>
   a.payer === b.payer && a.cents === b.cents && a.participants.join() === b.participants.join();
+const sameOriginal = ({ original: a }: Values, { original: b }: Values) =>
+  a?.currency === b?.currency && a?.amount === b?.amount && a?.rate === b?.rate;
 const sameEntry = (a: Values, b: Values) =>
-  sameMoney(a, b) && a.note === b.note && a.at === b.at && a.planRev === b.planRev && a.deleted === b.deleted;
+  sameMoney(a, b) && sameOriginal(a, b) && a.note === b.note && a.at === b.at && a.planRev === b.planRev && a.deleted === b.deleted;

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, toggle, typed, unpackDraft } from '../../src/app/draft';
+import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, unpackDraft } from '../../src/app/draft';
 import type { Entry, Member } from '../../src/shared/types';
 
 const member = (id: string, position: number, hidden = false): Member => ({ id, name: id, position, hidden, rev: 1 });
@@ -34,7 +34,35 @@ test('Sagt, was noch fehlt', () => {
   expect(check(draft, [anna]).missing).toBe('amount');
   expect(check({ ...draft, amount: '1,2,3' }, [anna]).missing).toBe('amount_invalid');
   expect(check({ ...draft, amount: '5', who: new Set() }, [anna]).missing).toBe('who');
-  expect(check({ ...draft, amount: '5' }, [anna])).toEqual({ cents: 500, participants: ['anna'], missing: null });
+  expect(check({ ...draft, amount: '5' }, [anna])).toEqual({ cents: 500, original: null, participants: ['anna'], missing: null });
+});
+
+const rates = { DKK: 7.4756, SEK: 11.2235 };
+const taxi: Entry = { ...pizza, cents: 4682, original: { currency: 'DKK', amount: 35000, rate: 7.4756 } };
+
+test('Fremde Währung: gerechnet wird in Euro, der Originalbetrag bleibt dabei', () => {
+  const draft = { ...newDraft('anna', 'DKK'), amount: '350' };
+  expect(check(draft, [anna], rates)).toEqual({ cents: 4682, original: { currency: 'DKK', amount: 35000, rate: 7.4756 }, participants: ['anna'], missing: null });
+  expect(check({ ...draft, currency: 'SEK' }, [anna], rates).cents).toBe(3118);
+  expect(check({ ...draft, currency: 'EUR' }, [anna], rates)).toMatchObject({ cents: 35000, original: null });
+});
+
+test('Ohne Kurs oder unter einem Cent wird nichts gebucht', () => {
+  const draft = { ...newDraft('anna', 'DKK'), amount: '350' };
+  expect(check(draft, [anna], {})).toMatchObject({ cents: null, missing: 'rate' });
+  expect(check({ ...draft, amount: '' }, [anna], {}).missing).toBe('amount');
+  expect(check({ ...draft, amount: '0,01' }, [anna], rates)).toMatchObject({ cents: null, missing: 'amount_invalid' });
+});
+
+test('Beim Ändern gilt der Kurs von damals', () => {
+  const now = { DKK: 8, SEK: 12 };
+  const draft = draftOf(taxi);
+  expect(draft).toMatchObject({ amount: '350', currency: 'DKK' });
+  expect(isChanged(draft, taxi, [anna, ben])).toBe(false);
+  expect(isChanged({ ...draft, currency: 'EUR' }, taxi, [anna, ben])).toBe(true);
+  expect(check(draft, [anna, ben], ratesFor(now, taxi)).cents).toBe(4682);
+  expect(check({ ...draft, currency: 'SEK' }, [anna, ben], ratesFor(now, taxi)).original?.rate).toBe(12);
+  expect(ratesFor(now, null)).toEqual(now);
 });
 
 test('Zifferntasten: nur gültige Beträge, höchstens 999.999,99', () => {
@@ -77,6 +105,7 @@ test('Angefangene Ausgabe übersteht das Neuladen, Kaputtes und Unbekanntes nich
   const members = [anna, ben, cem];
   const started = { ...newDraft('ben'), amount: '33,33', note: 'Halb' };
   expect(unpackDraft(packDraft(started), members)).toEqual(started);
+  expect(unpackDraft(packDraft({ ...started, currency: 'SEK' }), members)?.currency).toBe('SEK');
   const picked = toggle(started, members, 'cem');
   expect(unpackDraft(packDraft(picked), members)).toEqual(picked);
   for (const bad of [null, '', '{}', 'null', packDraft(newDraft('fremd'))]) expect(unpackDraft(bad, members)).toBeNull();
