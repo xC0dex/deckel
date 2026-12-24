@@ -103,10 +103,11 @@ export function usePersonId() {
   };
 }
 
-export async function share(data: { text?: string; url?: string }, copied: string) {
+// Text only: with a separate `url`, "Copy" in the iOS share sheet pastes just the text and drops the link.
+export async function share(text: string, copied: string) {
   try {
-    if (navigator.share) return void await navigator.share(data);
-    await navigator.clipboard.writeText([data.text, data.url].filter(Boolean).join('\n'));
+    if (navigator.share) return void await navigator.share({ text });
+    await navigator.clipboard.writeText(text);
     say(copied);
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'AbortError')) say(t.share.failed);
@@ -123,4 +124,4 @@ export async function copyLink(key: string) {
 }
 
 export const shareLink = (key: string, name: string) =>
-  share({ text: t.share.invitation(name), url: linkFor(location.origin, key) }, t.share.copied);
+  share(`${t.share.invitation(name)}\n${linkFor(location.origin, key)}`, t.share.copied);

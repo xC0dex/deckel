@@ -34,7 +34,7 @@ export function SettlePage({ session, state, me }: GroupProps) {
   const color = mine.every((r) => r.paidBy !== null) ? '' : mine[0]!.to === me ? 'get' : 'owe';
 
   return (
-    <Page title={t.common.settleUp} dock={!done && <Action class="quiet" disabled={waiting > 0} run={() => share({ text: summary(state) }, t.settle.copied)}>{t.settle.share}</Action>}>
+    <Page title={t.common.settleUp} dock={!done && <Action class="quiet" disabled={waiting > 0} run={() => share(summary(state), t.settle.copied)}>{t.settle.share}</Action>}>
       {waiting > 0 && <p class="hint">{t.settle.waiting(waiting, session.offline)}</p>}
       {(done || mine.length === 0) && <p class="lead">{done ? t.settle.allSettled : t.settle.youSettled}</p>}
       {mine.length > 0 && list(mine, `card mine ${color}`)}
