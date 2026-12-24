@@ -11,14 +11,12 @@ function check(ok: unknown): asserts ok {
 
 type Fields = Record<string, unknown>;
 
-/** Nur bekannte Felder. Ein Tippfehler im Aufruf soll auffallen, nicht still verschwinden. */
 function object(value: unknown, allowed: string[]): Fields {
   check(typeof value === 'object' && value !== null && !Array.isArray(value));
   check(Object.keys(value).every((key) => allowed.includes(key)));
   return value as Fields;
 }
 
-/** Steuer-, Umbruch- und Richtungszeichen könnten Zeilen oder Namen optisch verfälschen. */
 export const cleanText = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/gu, ' ').trim();
 
 function text(value: unknown, max: number, min = 1): string {
@@ -28,12 +26,11 @@ function text(value: unknown, max: number, min = 1): string {
   return clean;
 }
 
-/** Was gleich aussieht, zählt als gleich. Nur zum Vergleichen: Gespeichert zerstörte das Emojis. */
 const nameKey = (name: string) => name.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('de');
 
 function visibleName(value: unknown, max: number): string {
   const name = text(value, max);
-  check(nameKey(name) !== ''); // Nur unsichtbare Zeichen
+  check(nameKey(name) !== '');
   return name;
 }
 
@@ -54,7 +51,6 @@ function flag(value: unknown): boolean {
   return value;
 }
 
-/** Der Euro-Betrag muss zum Kurs passen, sonst zeigte die Liste etwas anderes, als abgerechnet wird. */
 function original(value: unknown, cents: number): Original | null {
   if (value === null || value === undefined) return null;
   const v = object(value, ['currency', 'amount', 'rate']);
@@ -82,7 +78,6 @@ export function parseCreateGroup(value: unknown): CreateGroup {
 
 export function parsePatchGroup(value: unknown): PatchGroup {
   const v = object(value, ['actor', 'name', 'deleted']);
-  // Genau eine Änderung je Anfrage, damit der Verlauf eindeutig bleibt.
   check((v.name === undefined) !== (v.deleted === undefined));
   return v.name === undefined
     ? { actor: actor(v.actor), deleted: flag(v.deleted) }
@@ -120,7 +115,6 @@ export function parsePutEntry(value: unknown, now: number): PutEntry {
     cents,
     original: paid,
     note: text(v.note, LIMITS.note, 0),
-    // Geräteuhren gehen falsch. Einen Tag Vorlauf dulden, sonst zählt die Serverzeit.
     at: Math.min(whole(v.at, 0, Number.MAX_SAFE_INTEGER), now + TIMES.day),
     planRev: payment ? whole(v.planRev, 1, Number.MAX_SAFE_INTEGER) : null,
     deleted: flag(v.deleted),

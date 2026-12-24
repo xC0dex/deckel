@@ -21,25 +21,22 @@ export async function stubFor(key: string) {
   return env.GROUPS.get(env.GROUPS.idFromName(name));
 }
 
-/** Legt eine Gruppe mit n Personen an. */
 export async function makeGroup(n = 3) {
   const key = newKey();
   const members = Array.from({ length: n }, (_, i) => ({ id: newId(), name: `Person ${i}` }));
   const created = await call(key, 'POST', '/group', { name: 'Silvester', members });
-  if (created.status !== 201) throw new Error(`Anlegen fehlgeschlagen: ${created.status}`);
+  if (created.status !== 201) throw new Error(`Creating the group failed: ${created.status}`);
   const ids = members.map((m) => m.id);
 
   const put = (id: string, value: Partial<PutEntry>) => call(key, 'PUT', `/entries/${id}`, {
     actor: ids[0], base: 0, type: 'expense', payer: ids[0], participants: ids, cents: 3000, note: '', at: 1000, planRev: null, deleted: false, ...value,
   });
-  /** Ändert einen Eintrag so, wie es die App tut: ganzer Inhalt plus Basisstand. */
   const edit = ({ id, rev, ...values }: Entry, change: Partial<Entry>, base = rev) => put(id, { ...values, ...change, base });
   const state = async () => (await call(key, 'GET', '/group')).data;
   const find = async (id: string) => (await state()).entries.find((e) => e.id === id)!;
   return { key, ids, members, put, edit, state, find };
 }
 
-/** Öffnet eine Live-Verbindung und sammelt alles, was ankommt. */
 export async function connect(key: string, since = 0) {
   const response = await exports.default.fetch(new Request(`${BASE}/live?since=${since}`, {
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': `deckel.v1, ${key}` },

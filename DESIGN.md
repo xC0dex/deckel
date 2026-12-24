@@ -302,3 +302,7 @@ Eine Bewegung beantwortet immer eine Frage: Wo kommt das her, wo geht es hin, wa
 ## 11. Version
 
 Ganz unten auf der Startseite steht klein „Version 9“, sonst nirgends. Die Zahl ist die Anzahl der Commits. Ein „+“ dahinter heißt: enthält Änderungen ohne Commit.
+
+## 12. Sprachen
+
+Unter der Version stehen „Deutsch“ und „English“ als kleine Nebenaktionen, die gewählte Sprache ohne Unterstrich. Dieses Dokument nennt die deutschen Texte. Alle Texte stehen in `src/app/texts/`.

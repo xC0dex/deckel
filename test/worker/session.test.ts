@@ -6,7 +6,6 @@ import { createStorage, type KeyValue } from '../../src/app/storage';
 import type { Delta } from '../../src/shared/types';
 import { call, makeGroup, payment, rows, stubFor } from './helpers';
 
-/** Die echte App-Logik gegen den echten Server, dazwischen ein Netz mit Störungen. */
 const net = { down: false, loseNextAnswer: false, delay: 0, answer: 0, deaf: false, puts: 0 };
 const usual = { ...TIMING };
 const ORIGIN = 'https://deckel.test';
@@ -27,7 +26,7 @@ class FakeSocket extends EventTarget {
   }
   private async open(url: string, protocols: string[]) {
     if (net.down) return this.end();
-    if (net.deaf) return; // Verbindung hängt: kein Fehler, keine Antwort
+    if (net.deaf) return;
     const response = await exports.default.fetch(new Request(url, { headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': protocols.join(', ') } }));
     this.inner = response.webSocket;
     if (!this.inner) return this.end();
@@ -43,7 +42,6 @@ class FakeSocket extends EventTarget {
   }
   send(data: string) { if (!net.down) this.inner?.send(data); }
   close() { this.inner?.close(1000); this.readyState = 3; }
-  /** Netz bricht ab. */
   cut() { this.inner?.close(1000); this.end(); }
 }
 
@@ -84,10 +82,10 @@ function open(key: string, store = memory()) {
 }
 const expense = (ids: string[], note = '') => ({ payer: ids[0]!, participants: ids, cents: 3000, note });
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-const until = (check: () => unknown) => vi.waitFor(() => { if (!check()) throw new Error('noch nicht'); }, { timeout: 4000, interval: 10 });
+const until = (check: () => unknown) => vi.waitFor(() => { if (!check()) throw new Error('not yet'); }, { timeout: 4000, interval: 10 });
 const all = (s: Session) => ({ since: 0, ...s.snapshot! }) as Delta;
 
-test('Zwei Geräte sehen Änderungen des anderen live', async () => {
+test("Two devices see each other's changes live", async () => {
   const { key, ids } = await makeGroup();
   const [anna, ben] = [open(key), open(key)];
   await until(() => anna.live && ben.live);
@@ -97,7 +95,7 @@ test('Zwei Geräte sehen Änderungen des anderen live', async () => {
   expect(ben.snapshot).toEqual(anna.snapshot);
 });
 
-test('Offline eingetragen: bleibt erhalten, kommt später genau einmal an', async () => {
+test('Added offline: is kept and arrives exactly once later', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const first = open(key, store);
@@ -109,7 +107,6 @@ test('Offline eingetragen: bleibt erhalten, kommt später genau einmal an', asyn
   expect(first.pending).toHaveLength(1);
   first.stop();
 
-  // App neu gestartet, Netz wieder da.
   net.down = false;
   const second = open(key, store);
   expect(second.pending).toHaveLength(1);
@@ -117,7 +114,7 @@ test('Offline eingetragen: bleibt erhalten, kommt später genau einmal an', asyn
   expect((await state()).entries.map((e) => e.note)).toEqual(['im Tunnel']);
 });
 
-test('Antwort verloren: erneutes Senden bucht nicht doppelt', async () => {
+test('Lost response: sending again does not book twice', async () => {
   const { key, ids, state } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -127,7 +124,7 @@ test('Antwort verloren: erneutes Senden bucht nicht doppelt', async () => {
   expect((await state()).entries).toHaveLength(1);
 });
 
-test('Lücke in den Nachrichten: der Rückstand wird geholt, nichts geht verloren', async () => {
+test('Gap in the messages: the backlog is fetched, nothing is lost', async () => {
   const { key, put, state } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -135,7 +132,6 @@ test('Lücke in den Nachrichten: der Rückstand wird geholt, nichts geht verlore
   await put('A'.repeat(16), { note: 'verpasst' });
   await put('B'.repeat(16), { note: 'angekommen' });
   await until(() => session.rev === 3);
-  // Stand von vorher, und nur die zweite Nachricht kommt an.
   session.snapshot = before;
   const { data } = await call(key, 'GET', '/group?since=2');
   session.apply(data, null);
@@ -143,7 +139,7 @@ test('Lücke in den Nachrichten: der Rückstand wird geholt, nichts geht verlore
   expect(all(session)).toEqual(await state());
 });
 
-test('Verspätete alte Antwort überschreibt keinen neueren Stand', async () => {
+test('A late old response does not overwrite newer state', async () => {
   const { key, put } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -154,7 +150,7 @@ test('Verspätete alte Antwort überschreibt keinen neueren Stand', async () => 
   expect(session.rev).toBe(2);
 });
 
-test('Abgelehnte Ausgabe bleibt sichtbar, die anderen laufen weiter', async () => {
+test('A rejected expense stays visible, the others continue', async () => {
   const { key, ids, state } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -167,7 +163,7 @@ test('Abgelehnte Ausgabe bleibt sichtbar, die anderen laufen weiter', async () =
   expect(session.pending).toEqual([]);
 });
 
-test('Verbindung bricht ab: App verbindet sich neu und holt Verpasstes', async () => {
+test('Connection drops: the app reconnects and catches up', async () => {
   const { key, put } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -177,7 +173,7 @@ test('Verbindung bricht ab: App verbindet sich neu und holt Verpasstes', async (
   expect(FakeSocket.all.length).toBeGreaterThan(1);
 });
 
-test('Gelöschte und unbekannte Gruppe: Grund ist bekannt, keine Dauerversuche', async () => {
+test('Deleted and unknown group: the reason is known, no endless retries', async () => {
   const { key, ids } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -192,7 +188,7 @@ test('Gelöschte und unbekannte Gruppe: Grund ist bekannt, keine Dauerversuche',
   await until(() => unknown.problem?.error === 'not_found');
 });
 
-test('Zwei haken gleichzeitig ab, danach haben beide denselben Stand', async () => {
+test('Two people tick at once, afterwards both have the same state', async () => {
   const { key, ids, put } = await makeGroup();
   await put('A'.repeat(16), {});
   const [anna, ben] = [open(key), open(key)];
@@ -208,15 +204,13 @@ test('Zwei haken gleichzeitig ab, danach haben beide denselben Stand', async () 
   expect(rows(all(ben)).filter((r) => r.paidBy)).toHaveLength(1);
 });
 
-// ---------- Rückgängig direkt nach dem Eintragen ----------
-
-test('Rückgängig, während die Ausgabe noch unterwegs ist: am Ende ist sie weg', async () => {
+test('Undo while the expense is still being sent: it is gone in the end', async () => {
   const { key, ids, state } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
   net.delay = 150;
   const id = session.add(ids[0]!, expense(ids))!;
-  await pause(30); // Der Server hat gebucht, die Antwort ist noch unterwegs.
+  await pause(30);
   await session.undoAdd(ids[0]!, id);
   expect(session.waiting).toEqual([]);
   expect(session.entries).toEqual([]);
@@ -224,7 +218,7 @@ test('Rückgängig, während die Ausgabe noch unterwegs ist: am Ende ist sie weg
   expect((await state()).entries.map((e) => e.deleted)).toEqual([true]);
 });
 
-test('Rückgängig, nachdem die Antwort verloren ging, auch nach einem Neustart der App', async () => {
+test('Undo after the response was lost, even after restarting the app', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const first = open(key, store);
@@ -241,18 +235,18 @@ test('Rückgängig, nachdem die Antwort verloren ging, auch nach einem Neustart 
   expect((await state()).entries.map((e) => e.deleted)).toEqual([true]);
 });
 
-test('Rückgängig vor dem ersten Senden: der Server erfährt nichts davon', async () => {
+test('Undo before the first send: the server never hears about it', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const session = new Session(key, createStorage(() => store), ORIGIN);
-  session.problem = { error: 'offline' }; // sendet nicht
+  session.problem = { error: 'offline' };
   const id = session.add(ids[0]!, expense(ids))!;
   await session.undoAdd(ids[0]!, id);
   expect(session.pending).toEqual([]);
   expect((await state()).entries).toEqual([]);
 });
 
-test('Rückgängig löscht keine Änderung, die jemand anderes inzwischen gemacht hat', async () => {
+test('Undo does not delete a change someone else made in the meantime', async () => {
   const { key, ids, edit, find } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -263,9 +257,7 @@ test('Rückgängig löscht keine Änderung, die jemand anderes inzwischen gemach
   expect(await find(id)).toMatchObject({ cents: 5555, deleted: false });
 });
 
-// ---------- Störungen ----------
-
-test('Serverfehler: Pausen werden länger, auch mit vielen Wartenden', async () => {
+test('Server errors: pauses grow, even with many waiting expenses', async () => {
   const { key, ids } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -277,7 +269,7 @@ test('Serverfehler: Pausen werden länger, auch mit vielen Wartenden', async () 
   await until(() => session.pending.length === 0);
 });
 
-test('Zu viele Anfragen: erst einmal gar kein Versuch mehr', async () => {
+test('Too many requests: no further attempts for a while', async () => {
   const { key, ids } = await makeGroup();
   const session = open(key);
   await until(() => session.live);
@@ -290,21 +282,21 @@ test('Zu viele Anfragen: erst einmal gar kein Versuch mehr', async () => {
   expect(net.puts).toBe(1);
 });
 
-test('Speicher voll: abgelehnte Ausgabe wird nicht endlos gesendet', async () => {
+test('Storage full: a rejected expense is not sent endlessly', async () => {
   const { key, ids } = await makeGroup();
   const store = memory();
   const session = open(key, store);
   await until(() => session.live);
   const set = store.setItem;
   session.add(ids[0]!, { ...expense(ids), payer: 'X'.repeat(16) });
-  store.setItem = () => { throw new Error('voll'); };
+  store.setItem = () => { throw new Error('full'); };
   await until(() => session.pending[0]?.failed);
   await pause(200);
   expect(net.puts).toBe(1);
   store.setItem = set;
 });
 
-test('Verbindungsaufbau hängt: nach der Frist folgt ein neuer Versuch', async () => {
+test('Connecting hangs: a new attempt follows after the timeout', async () => {
   const { key } = await makeGroup();
   TIMING.openWithin = 100;
   net.deaf = true;
@@ -314,13 +306,13 @@ test('Verbindungsaufbau hängt: nach der Frist folgt ein neuer Versuch', async (
   await until(() => session.live);
 });
 
-test('Tote Verbindung ohne Fehlermeldung: das Lebenszeichen deckt sie auf', async () => {
+test('Dead connection without an error: the ping reveals it', async () => {
   const { key, put } = await makeGroup();
   Object.assign(TIMING, { pingEvery: 80, pongWithin: 80, openWithin: 200 });
   const session = open(key);
   await until(() => session.live);
   await pause(250);
-  expect(FakeSocket.all).toHaveLength(1); // Antworten kommen, also bleibt sie stehen.
+  expect(FakeSocket.all).toHaveLength(1);
   net.deaf = true;
   await put('A'.repeat(16), {});
   await until(() => !session.live);
@@ -328,7 +320,7 @@ test('Tote Verbindung ohne Fehlermeldung: das Lebenszeichen deckt sie auf', asyn
   await until(() => session.live && session.rev === 2);
 });
 
-test('Server auf älteren Stand zurückgesetzt: das Gerät übernimmt ihn', async () => {
+test('Server reset to an older state: the device adopts it', async () => {
   const { key, put, state } = await makeGroup();
   const store = memory();
   const first = open(key, store);
@@ -344,7 +336,7 @@ test('Server auf älteren Stand zurückgesetzt: das Gerät übernimmt ihn', asyn
   expect(all(second)).toEqual(await state());
 });
 
-test('Zwei Fenster mit demselben Speicher verlieren nichts', async () => {
+test('Two windows sharing storage lose nothing', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const [one, two] = [open(key, store), open(key, store)];
@@ -355,7 +347,7 @@ test('Zwei Fenster mit demselben Speicher verlieren nichts', async () => {
   expect((await state()).entries.map((e) => e.note).sort()).toEqual(['eins', 'zwei']);
 });
 
-test('Wartendes aus Gruppen, die gerade nicht offen sind, wird auch gesendet', async () => {
+test('Pending expenses of groups that are not open are sent too', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const storage = createStorage(() => store);
@@ -369,7 +361,7 @@ test('Wartendes aus Gruppen, die gerade nicht offen sind, wird auch gesendet', a
   expect(storage.pending(key)).toEqual([]);
 });
 
-test('Wartendes aus anderen Gruppen: nach einem Serverfehler folgen weitere Versuche', async () => {
+test('Pending expenses of other groups: retries follow after a server error', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   const storage = createStorage(() => store);
@@ -387,7 +379,7 @@ test('Wartendes aus anderen Gruppen: nach einem Serverfehler folgen weitere Vers
   expect((await state()).entries).toHaveLength(1);
 });
 
-test('Nur die Live-Verbindung ist blockiert: Wartendes geht trotzdem hinaus', async () => {
+test('Only the live connection is blocked: pending expenses still go out', async () => {
   const { key, ids, state } = await makeGroup();
   const store = memory();
   net.down = true;
@@ -402,7 +394,7 @@ test('Nur die Live-Verbindung ist blockiert: Wartendes geht trotzdem hinaus', as
   expect((await state()).entries).toHaveLength(1);
 });
 
-test('Rückgängig nach einer Ablehnung: nichts Unsichtbares bleibt liegen', async () => {
+test('Undo after a rejection: nothing invisible is left behind', async () => {
   const { key, ids } = await makeGroup();
   const store = memory();
   const session = open(key, store);
@@ -412,7 +404,6 @@ test('Rückgängig nach einer Ablehnung: nichts Unsichtbares bleibt liegen', asy
   await session.undoAdd(ids[0]!, id);
   expect(session.pending).toEqual([]);
 
-  // Ein Gerät, auf dem es schon liegt, räumt es beim nächsten Öffnen weg.
   session.stop();
   const storage = createStorage(() => store);
   session.add(ids[0]!, { ...expense(ids), payer: 'X'.repeat(16) });
@@ -422,7 +413,7 @@ test('Rückgängig nach einer Ablehnung: nichts Unsichtbares bleibt liegen', asy
   await until(() => second.pending.length === 0);
 });
 
-test('Rückgängig klappt auch, wenn der Server die Notiz bereinigt', async () => {
+test('Undo also works when the server cleans up the note', async () => {
   const { key, ids, find } = await makeGroup();
   const session = open(key);
   await until(() => session.live);

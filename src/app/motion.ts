@@ -1,22 +1,15 @@
-/**
- * Bewegung zeigt, wo etwas herkommt und wo es hingeht. Das Konzept steht in DESIGN.md, Abschnitt 10.
- * Nichts davon hält auf: Die neue Seite ist sofort bedienbar, bewegt werden fast nur Lage und Deckkraft.
- */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** deeper/back: hineinschauen und zurück. open/close: Blatt von unten. rise/sink: Seite, bei der die Tastatur mitkommt. */
 export type Travel = 'deeper' | 'back' | 'open' | 'close' | 'rise' | 'sink';
 
 const MOVE = 440;
 const LEAVE = 130;
-/** Die Kurven stehen in style.css, damit es sie nur einmal gibt. */
 const curve = (name: '--glide' | '--spring') => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 let running: Animation[] = [];
 let ghost: HTMLElement | null = null;
-/** Während eine neue Seite gezeichnet wird, sollen ihre Teile nicht einzeln einschweben. */
 let turning = false;
 
 function stop() {
@@ -27,7 +20,6 @@ function stop() {
   delete document.documentElement.dataset.nav;
 }
 
-/** Wechselt die Seite. render zeichnet die neue sofort, die alte bleibt als Abbild kurz stehen. */
 export function travel(kind: Travel | null, render: () => void) {
   stop();
   const old = document.querySelector<HTMLElement>('#app .page');
@@ -72,13 +64,11 @@ export function travel(kind: Travel | null, render: () => void) {
     const sign = kind === 'back' || kind === 'sink' || kind === 'close' ? -1 : 1;
     const from = (px: number) => (upright ? `0 ${sign * px}px` : `${sign * px}px 0`);
 
-    // Was auf beiden Seiten am selben Platz steht, bleibt stehen.
     const [backNew, backOld] = [page.querySelector('.back'), gone.querySelector('.back')];
     const [dockNew, dockOld] = [page.querySelector('.dock:has(> :not(.notices))'), gone.querySelector('.dock:has(> :not(.notices))')];
     const steady = backNew && backOld;
     if (steady) (backOld as HTMLElement).style.visibility = 'hidden';
     if (dockNew && dockOld) {
-      // Liegen die Knöpfe übereinander, geht der alte erst, wenn der neue fast deckt. So wird nichts blass.
       const alike = Math.abs(dockNew.clientHeight - dockOld.clientHeight) < 2;
       run(dockNew, { opacity: [0, 1] }, { duration: 140, delay: alike ? 0 : 50, easing: 'ease-out' });
       run(dockOld, { opacity: [1, 0] }, { duration: alike ? 100 : 60, delay: alike ? 90 : 0, fill: 'both' });
@@ -103,14 +93,12 @@ export function travel(kind: Travel | null, render: () => void) {
 
 type Run = (el: Element | undefined | null, frames: PropertyIndexedKeyframes, options?: KeyframeAnimationOptions) => void;
 
-/** Ein Abbild der alten Seite: sieht gleich aus, ist aber weder bedienbar noch vorlesbar. */
 function copyOf(page: HTMLElement): HTMLElement {
   const copy = document.createElement('div');
   copy.className = 'ghost';
   copy.inert = true;
   copy.setAttribute('aria-hidden', 'true');
   const clone = page.cloneNode(true) as HTMLElement;
-  // Getippter Text gehört nicht zum Element, sondern zum Feld. Er würde beim Kopieren fehlen.
   const typed = page.querySelectorAll('input');
   clone.querySelectorAll('input').forEach((input, i) => { input.value = typed[i]!.value; });
   for (const el of clone.querySelectorAll('[id]')) el.removeAttribute('id');
@@ -122,14 +110,12 @@ function copyOf(page: HTMLElement): HTMLElement {
 
 const seen = (el: Element) => { const { top, bottom } = el.getBoundingClientRect(); return bottom > 0 && top < innerHeight; };
 
-/** Die größten Teile einer Seite, die keines der stehenbleibenden Elemente enthalten. */
 function parts(root: Element, keep: (Element | null | undefined)[]): Element[] {
   return [...root.children].flatMap((el) =>
     keep.includes(el) ? [] : keep.some((k) => k && el.contains(k)) ? parts(el, keep) : seen(el) ? [el] : []);
 }
 
 interface Look { top: number; height: number; color: string; sum: { text: string; x: number; y: number; size: number } | null }
-/** Lage, Farbe und Betrag einer Karte. */
 function look(card: HTMLElement): Look {
   const { top, height } = card.getBoundingClientRect();
   const sum = card.querySelector<HTMLElement>('.sum');
@@ -144,7 +130,6 @@ function look(card: HTMLElement): Look {
 }
 
 interface Pair { was: HTMLElement; now: HTMLElement; before: Look; after: Look }
-/** Dieselbe Gruppe auf beiden Seiten: Ihre Karte ist ein und dieselbe und wandert mit. */
 function match(cards: (Look & { id: string | undefined })[], page: HTMLElement, gone: HTMLElement): Pair | null {
   for (const now of page.querySelectorAll<HTMLElement>('[data-card]')) {
     const before = cards.find((c) => c.id === now.dataset.card);
@@ -155,11 +140,9 @@ function match(cards: (Look & { id: string | undefined })[], page: HTMLElement, 
   return null;
 }
 
-/** Alte und neue Karte liegen übereinander und bewegen sich gleich. So wirkt es wie eine einzige, die wächst oder schrumpft. */
 function morph({ was, now, before, after }: Pair, run: Run) {
   const way = before.top - after.top;
   const sum = now.querySelector<HTMLElement>('.sum');
-  // Vor der ersten Bewegung messen, danach stimmt die Lage nicht mehr.
   const own = sum?.getBoundingClientRect();
   const color = [before.color, after.color];
   const cut = (px: number) => `inset(0 0 ${Math.max(0, px)}px 0 round 24px)`;
@@ -170,7 +153,6 @@ function morph({ was, now, before, after }: Pair, run: Run) {
   const [a, b] = [before.sum, after.sum];
   const same = sum && own && a && b && a.text === b.text;
   for (const el of parts(now, [same ? sum : null])) run(el, { opacity: [0, 1] }, { duration: 260, delay: 80, easing: 'ease-out' });
-  // Steht auf beiden derselbe Betrag, fliegt er von Platz zu Platz und ändert dabei seine Größe.
   if (!same) return;
   sum.style.transformOrigin = `${b.x - own.x}px ${b.y - own.y}px`;
   run(sum, { translate: [`${a.x - b.x}px ${a.y - before.top - (b.y - after.top)}px`, '0 0'], scale: [a.size / b.size, 1] });
@@ -182,17 +164,12 @@ function placeIn(parent: HTMLElement, el: HTMLElement): Place {
   return { x: el.offsetLeft - (inside ? 0 : parent.offsetLeft), y: el.offsetTop - (inside ? 0 : parent.offsetTop), width: el.offsetWidth };
 }
 
-/** Verschiebt ein Element sanft von seinem alten an den neuen Platz, auch mitten in einer Bewegung. */
 function moveFrom(el: HTMLElement, dx: number, dy: number, options: KeyframeAnimationOptions = {}) {
   const [x = 0, y = 0] = getComputedStyle(el).translate.split(' ').map((n) => parseFloat(n) || 0);
   for (const old of el.getAnimations()) if (old.id === 'glide') old.cancel();
   el.animate({ translate: [`${dx + x}px ${dy + y}px`, '0 0'] }, { id: 'glide', duration: 380, easing: curve('--glide'), fill: 'backwards', ...options });
 }
 
-/**
- * Kinder dieses Elements machen einander Platz: Neue blenden ein, übrige gleiten, entfernte blenden aus.
- * plain: Für das Erscheinen sorgt schon style.css.
- */
 export function useGlide<T extends HTMLElement>(plain = false) {
   const box = useRef<T>(null);
   const places = useRef<Map<HTMLElement, Place> | null>(null);
@@ -225,7 +202,6 @@ export function useGlide<T extends HTMLElement>(plain = false) {
   return box;
 }
 
-/** Nach dem Eintragen: Die Liste rückt auseinander, und die neue Zeile erscheint in der Lücke. */
 export function makeRoom(row: HTMLElement) {
   if (calm()) return;
   const day = row.closest<HTMLElement>('[data-day]');
@@ -240,8 +216,6 @@ export function makeRoom(row: HTMLElement) {
   added.animate({ opacity: [0, 1], scale: [0.96, 1] }, { duration: 300, delay: 230, easing: 'ease-out', fill: 'backwards' });
 }
 
-/** Blendet ein, was gerade erst geladen wurde. */
 export const appear = (el: Element | null) => void el?.animate({ opacity: [0, 1] }, { duration: 200, easing: 'ease-out' });
 
-/** Solange sich die Seite noch bewegt, warten Zahlen einen Moment. Sonst zählt der Stand, bevor man ihn sieht. */
 export const settling = () => (document.documentElement.dataset.nav ? 220 : 0);

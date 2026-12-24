@@ -1,21 +1,17 @@
-/* ---------- Farben und Maße ---------- */
 :root {
   color-scheme: light dark;
   --ground: light-dark(#fff, #000);
-  --fill: light-dark(#eff2f0, #1b211e);    /* ruhige Knöpfe, Auswahl, Karte ohne Farbe */
-  --press: light-dark(#e0e6e2, #2c3530);   /* gedrückt, Trennlinien */
-  --ink: light-dark(#13201a, #fff);        /* Schrift und Hauptknopf */
-  --soft: light-dark(#5a6760, #a3b0a9);    /* Nebentext */
-  --edge: light-dark(#7d8983, #74817a);    /* Rand von Feldern und leeren Kreisen */
-  /* Farbe heißt Geld: Grün kommt zu dir, Orange kostet dich. */
+  --fill: light-dark(#eff2f0, #1b211e);
+  --press: light-dark(#e0e6e2, #2c3530);
+  --ink: light-dark(#13201a, #fff);
+  --soft: light-dark(#5a6760, #a3b0a9);
+  --edge: light-dark(#7d8983, #74817a);
   --get: light-dark(#c9f0d8, #0c4a2f);
   --get-ink: light-dark(#0b6b40, #6fdda3);
   --owe: light-dark(#ffdccb, #7a2f10);
   --owe-ink: light-dark(#a8360b, #ffa27c);
-  --veil: light-dark(#ffffffb3, #ffffff2b); /* Knopf auf einer Farbfläche */
+  --veil: light-dark(#ffffffb3, #ffffff2b);
   --side: 16px;
-  /* Zwei Bewegungen, aus echten Federn berechnet (DESIGN.md, Abschnitt 10).
-     spring: was der Finger berührt, schwingt einmal leicht nach. glide: Flächen und Seiten, ohne Nachschwingen. */
   --spring: linear(0, .054, .182, .343, .508, .66, .788, .889, .963, 1.012, 1.041, 1.055, 1.059, 1.055, 1.047, 1.037, 1.028, 1.019, 1.012, 1.006, 1.002, .999, .998, .997, .997, .997, .997, .998, .999, .999, .999, 1, 1);
   --glide: linear(0, .055, .174, .31, .443, .56, .658, .738, .802, .851, .889, .918, .94, .956, .968, .977, .984, .989, .992, .995, .997, .998, .999, 1, 1);
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.8 14.5 4.7 10.4l1.5-1.5 2.6 2.6 5-5 1.5 1.5Z'/%3E%3C/svg%3E");
@@ -27,13 +23,11 @@
 html { overflow-x: clip; background: var(--ground); color: var(--ink); scroll-padding-bottom: 120px; }
 ul { list-style: none; padding: 0; }
 button, input, summary { font: inherit; color: inherit; letter-spacing: inherit; }
-/* position: Sonst läge der unsichtbare Schalter (.haptic) nicht auf seinem Knopf, sondern über der ganzen Seite. */
 button { position: relative; border: 0; background: none; padding: 0; min-height: 44px; text-align: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 h1:focus { outline: 0; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .hidden-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------- Seite ---------- */
 .page { max-width: 520px; min-height: 100dvh; margin: auto; display: flex; flex-direction: column;
   padding: calc(env(safe-area-inset-top) + 4px) max(var(--side), env(safe-area-inset-right)) 0 max(var(--side), env(safe-area-inset-left)); }
 .body { flex: 1; padding-bottom: 28px; }
@@ -47,7 +41,6 @@ h1:focus { outline: 0; }
 .dock { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 10px 0 calc(max(env(safe-area-inset-bottom), 8px) + 6px); background: var(--ground); }
 .dock:not(:has(> :not(.notices))) { padding: 0; background: none; }
 
-/* ---------- Schrift ---------- */
 h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
 .lead { margin: 10px 0 22px; font-size: 32px; line-height: 1.12; font-weight: 650; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .claim { margin: 8px 0 20px; font-size: 20px; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -58,7 +51,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .minus { color: var(--owe-ink); }
 .sum { font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ---------- Pille = tut etwas ---------- */
 .primary, .quiet { border-radius: 99px; font-weight: 600; text-align: center; position: relative; }
 .primary { min-height: 54px; padding: 0 20px; background: var(--ink); color: var(--ground); }
 .quiet { min-height: 44px; padding: 0 18px; background: var(--fill); }
@@ -67,7 +59,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .center { text-align: center; }
 :is(.primary, .quiet):disabled { background: var(--fill); color: var(--soft); scale: none; cursor: default; }
 
-/* ---------- Kasten mit Rand = hier schreibst du ---------- */
 .input { display: block; width: 100%; min-width: 0; height: 50px; padding: 0 14px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--ground); }
 .input::placeholder { color: var(--soft); opacity: 1; }
 .input:focus { outline: 0; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -79,28 +70,27 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .inline > .input { flex: 1; }
 .inline > button { flex: none; min-height: 50px; }
 
-/* ---------- Farbkarte: der eigene Stand ---------- */
 .card { position: relative; display: block; width: 100%; padding: 18px 20px 20px; border-radius: 24px; background: var(--fill); }
 .card.get { background: var(--get); }
 .card.owe { background: var(--owe); }
 .card .quiet { background: var(--veil); }
-.stand { margin: 4px 0 8px; }
-.stand .sum { display: block; margin: 2px 0 16px; font-size: 56px; line-height: 1.08; font-weight: 650; letter-spacing: -.04em; }
-.stand .sum.long { font-size: clamp(36px, 11vw, 52px); }
-.stand .claim { margin: 0 0 4px; font-weight: 600; }
+.balance { margin: 4px 0 8px; }
+.balance .sum { display: block; margin: 2px 0 16px; font-size: 56px; line-height: 1.08; font-weight: 650; letter-spacing: -.04em; }
+.balance .sum.long { font-size: clamp(36px, 11vw, 52px); }
+.balance .claim { margin: 0 0 4px; font-weight: 600; }
 
-/* ---------- Start ---------- */
 .home .lead { margin-top: 7vh; font-size: 38px; }
 .home .claim { margin-top: -12px; }
 .home .body { display: flex; flex-direction: column; padding-bottom: 12px; }
 .version { margin-top: auto; padding-top: 28px; text-align: center; font-size: 13px; color: var(--soft); }
+.languages { display: flex; justify-content: center; gap: 14px; font-size: 15px; }
+.languages [aria-pressed="true"] { text-decoration: none; color: var(--soft); }
 .groups { display: grid; gap: 10px; }
 .groups .card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 14px; min-height: 80px; padding: 14px 20px; }
 .groups b { font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; hyphens: auto; }
 .groups .sum { font-size: 22px; }
 .groups span.state { display: block; font-size: 15px; font-weight: 400; letter-spacing: 0; }
 
-/* ---------- Listen ---------- */
 .day { margin: 0; padding: 18px 0 2px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
 li + li { border-top: 1px solid var(--press); }
 .groups li + li { border: 0; }
@@ -117,11 +107,8 @@ li + li { border-top: 1px solid var(--press); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; }
 .row.next::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; rotate: 45deg; border: solid var(--edge); border-width: 2px 2px 0 0; }
 
-/* ---------- Auswählen ---------- */
-/* Ein Haken: jede Person für sich an oder aus. */
 .check { --size: 20px; --left: 0px; position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; padding-left: var(--left); font-weight: 600; line-height: 1.12; }
 .check::before { content: ""; flex: none; width: var(--size); height: var(--size); border: 1.5px solid var(--edge); border-radius: 50%; transition: opacity .15s; }
-/* „Alle“ läuft als Welle durch die Haken. */
 [data-wave] .check, [data-wave] .check::before, [data-wave] .check::after { transition-delay: calc(var(--i) * 28ms) !important; }
 .check::after { content: ""; position: absolute; left: var(--left); top: calc(50% - var(--size) / 2); width: var(--size); height: var(--size); background: currentColor; mask: var(--tick) center / contain no-repeat; scale: 0; opacity: 0; transition: scale .12s, opacity .12s; }
 .check:is([aria-pressed=true], [aria-checked=true])::before { opacity: 0; }
@@ -131,28 +118,22 @@ li + li { border-top: 1px solid var(--press); }
 .tiles .check { min-height: 44px; --left: 10px; padding-right: 8px; border-radius: 12px; font-size: 16px; box-shadow: inset 0 0 0 1.5px transparent; transition: scale .4s var(--spring), background-color .22s, color .22s, box-shadow .22s; }
 .tiles .check[aria-pressed=true] { background: var(--fill); }
 .tiles .check[aria-pressed=false] { box-shadow: inset 0 0 0 1.5px var(--press); color: var(--soft); }
-/* Eine Schiene: genau eine Person. */
 .track { position: relative; display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; border-radius: 13px; background: var(--fill); }
 .track button { position: relative; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 11px; font-size: 16px; font-weight: 600; line-height: 1.12; text-align: center; color: var(--soft); overflow-wrap: anywhere; hyphens: auto; transition: color .15s, scale .4s var(--spring); }
 .track [aria-checked=true] { color: var(--ground); }
-/* Die Markierung gleitet zur neuen Person. */
 .thumb { position: absolute; top: 2px; left: 2px; width: calc((100% - 4px) / var(--cols)); height: calc((100% - 4px) / var(--rows)); border-radius: 11px; background: var(--ink);
   translate: calc(var(--col) * 100%) calc(var(--row) * 100%); transition: translate .38s var(--spring); }
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* Wer bist du? */
 .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .names .quiet { min-height: 60px; padding: 8px 14px; border-radius: 18px; font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 
-/* ---------- Eintragen: passt für 6 Personen ohne Scrollen auf jedes iPhone. Unten beim Daumen, was man antippt. ---------- */
 .entry .bar { min-height: 50px; }
 .entry .body { display: flex; flex-direction: column; padding: 0; }
 .for .input { height: 44px; }
-/* Freier Platz geht zuerst an den Betrag. */
 .total { flex: 1 0 auto; max-height: 124px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .money { display: flex; align-items: center; flex: none; gap: .18em; max-width: 100%; font-size: clamp(44px, 6.8dvh, 60px); line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .money.long { font-size: clamp(28px, 9vw, 40px); }
-/* Zu sehen ist die Kopie, damit jede Ziffer einzeln einspringen kann. Das echte Feld liegt durchsichtig darüber. */
 .digits { position: relative; font-kerning: none; white-space: nowrap; }
 .digits i { font-style: normal; }
 .digits b { display: inline-block; font-weight: inherit; animation: digit .34s var(--spring); }
@@ -160,8 +141,7 @@ li + li { border-top: 1px solid var(--press); }
 @keyframes digit { from { translate: 0 .28em; scale: .7; opacity: 0; } }
 .money input { position: absolute; inset: 0 -3px 0 0; width: calc(100% + 3px); padding: 0; border: 0; border-radius: 6px; outline: 0; background: none; color: transparent; caret-color: var(--ink); }
 .money input::placeholder { color: transparent; }
-.money.whole .digits { border-radius: 6px; background: var(--fill); } /* Die nächste Ziffer ersetzt den ganzen Betrag. */
-/* Die Währung: ein Knopf, über dem durchsichtig die Auswahl des Geräts liegt. */
+.money.whole .digits { border-radius: 6px; background: var(--fill); }
 .unit { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-left: 4px; padding: 0 14px; border-radius: 99px; background: var(--fill); color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: 0; }
 .unit::after { content: ""; width: 7px; height: 7px; translate: 0 -2px; rotate: 45deg; border: solid var(--edge); border-width: 0 2px 2px 0; }
 .unit select { position: absolute; inset: 0; width: 100%; opacity: 0; font: inherit; cursor: pointer; }
@@ -189,7 +169,6 @@ li + li { border-top: 1px solid var(--press); }
 .pad .inline { grid-column: 1 / -1; margin-top: 4px; }
 .alone { margin-top: 10px; padding: 14px 16px; border-radius: 18px; }
 
-/* ---------- Abrechnen ---------- */
 .transfer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 12px 0; }
 .transfer > span { min-width: 0; overflow-wrap: anywhere; }
 .transfer .sum { grid-column: 1; font-size: 20px; }
@@ -200,7 +179,6 @@ li + li { border-top: 1px solid var(--press); }
 .card.mine { padding-block: 6px; }
 .card.mine li + li { border-color: light-dark(#13201a1f, #ffffff2b); }
 .card.mine .sum { font-size: 32px; line-height: 1.2; font-weight: 650; letter-spacing: -.035em; }
-/* Ein langer Betrag braucht die ganze Breite. Der Knopf rückt dann darunter. */
 .card.mine .transfer:has(.long) .check { grid-area: 3 / 1 / 4 / 3; justify-self: start; margin: 8px 0 4px; }
 .card.mine .transfer.paid :is(span, .sum) { color: inherit; opacity: .72; }
 .card.mine .check[aria-checked=true] { background: none; }
@@ -212,7 +190,6 @@ summary::after { content: ""; width: 8px; height: 8px; margin-left: 12px; transl
 [open] > ul { animation: appear .26s ease-out; }
 @keyframes appear { from { opacity: 0; translate: 0 -6px; } }
 
-/* ---------- Gruppe ---------- */
 .share { display: grid; grid-template-columns: 136px 1fr; gap: 16px; align-items: center; margin-top: 14px; padding: 14px; }
 .share .quiet { background: var(--ground); }
 .share > div { display: grid; gap: 8px; }
@@ -228,18 +205,15 @@ ul + .inline { margin-top: 10px; }
 .name-field { font-size: 19px; font-weight: 600; }
 .person .off { color: var(--soft); font-weight: 400; }
 
-/* ---------- Meldung: schwebt über der Leiste, schiebt nichts weg ---------- */
 .notices { position: absolute; bottom: 100%; left: 0; right: 0; }
 .dock:not(:has(> :not(.notices))) .notices { bottom: calc(max(env(safe-area-inset-bottom), 8px) + 16px); }
 .notice { display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 6px 18px; border-radius: 26px; background: var(--ink); color: var(--ground); animation: rise .4s var(--spring); }
-/* Nach dem Eintragen: erst das Blatt, dann die Zeile, dann die Meldung. */
 [data-nav=close] .notice { animation-delay: .26s; animation-fill-mode: backwards; }
 .notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .notice button { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.pad .notices { inset: 8px 0 auto; }      /* Beim Eintragen über den Ziffern, damit die Auswahl lesbar bleibt. */
+.pad .notices { inset: 8px 0 auto; }
 @keyframes rise { from { opacity: 0; translate: 0 16px; scale: .96; } }
 
-/* ---------- Antwort auf jeden Tipp: sofort hinein, weich zurück (data-down setzt feel.ts) ---------- */
 button, .card { transition: scale .4s var(--spring), background-color .3s, opacity .3s; }
 [data-down] { transition-duration: .05s !important; }
 :is(.primary, .quiet, .check, .track button)[data-down] { scale: .94; }
@@ -249,24 +223,18 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
 .pad .key[data-down] { scale: .9; background: var(--press); }
 :is(.line, .row)[data-down] { background: var(--fill); box-shadow: -8px 0 var(--fill), 8px 0 var(--fill); }
 :is(.text, .back)[data-down] { opacity: .4; scale: .94; }
-/* Apples Schalter, unsichtbar über dem Knopf: Nur er gibt auf dem iPhone einen spürbaren Tick. */
 .haptic { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 :disabled > .haptic { display: none; }
 
-/* ---------- Seitenwechsel (motion.ts) ---------- */
-/* Das Abbild der alten Seite liegt unter der neuen, beim Schließen eines Blatts darüber. */
 .ghost { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .ghost.over { z-index: 2; }
 .ghost *, .ghost ::before, .ghost ::after, .leaving, .leaving * { animation: none !important; transition: none !important; }
-/* Ein Blatt hat Rand und Fläche, solange es sich bewegt. */
-/* Was von der Seite hereinkommt, darf das Fenster nicht breiter machen. */
 [data-nav] #app { overflow-x: clip; }
 [data-nav=open] #app { height: 100dvh; overflow: clip; }
 [data-nav=open] #app .page, .ghost.over .page { background: var(--ground); border-radius: 28px 28px 0 0; box-shadow: 0 0 0 1px var(--press), 0 0 48px #0003; }
 
-/* ---------- Geräte ---------- */
 @media (max-width: 350px) {
-  .stand .sum { font-size: 48px; }
+  .balance .sum { font-size: 48px; }
   .card.mine .transfer .check { grid-area: 3 / 1 / 4 / 3; justify-self: start; margin: 8px 0 4px; }
   .tiles .check { --size: 18px; --left: 7px; gap: 5px; padding-right: 4px; font-size: 14px; }
   .pad .inline > .primary { padding: 0 14px; font-size: 16px; }
@@ -278,7 +246,6 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
   .share { grid-template-columns: 112px 1fr; gap: 12px; }
   .share :is(.primary, .quiet) { padding: 0 8px; font-size: 16px; }
 }
-/* Kleines iPhone mit Browserleisten: Der Betrag rückt neben den Zurück-Knopf, wo sonst der Titel steht. */
 @media (max-height: 632px) {
   .entry { padding-top: env(safe-area-inset-top); }
   .entry .bar { position: relative; z-index: 1; pointer-events: none; }
@@ -295,9 +262,7 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
   .pad { padding: 5px 0 calc(max(env(safe-area-inset-bottom), 4px) + 2px); }
   .pad .key { height: 44px; }
 }
-/* Android verkleinert die Seite über der Tastatur: Dann stören die Ziffern. */
 @media (max-height: 460px) { .entry:has(.input:focus) .keys { display: none; } }
-/* Maus und Tastatur: Hier tippt man auf echten Tasten. */
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) {
   .page { padding-top: 20px; }
   .pad { display: block; position: relative; padding-top: 24px; }

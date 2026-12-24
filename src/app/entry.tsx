@@ -1,12 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { formatCents } from '../core/money';
-import { currencyOf, FOREIGN_CODES, nameOf, type Currency, type Rates } from '../shared/currency';
+import { currencyOf, FOREIGN_CODES, type Currency, type Rates } from '../shared/currency';
 import { LIMITS } from '../shared/limits';
 import type { Entry } from '../shared/types';
 import { explain, type Result } from './api';
-import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft } from './draft';
+import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft, type Missing } from './draft';
 import { markFresh, type GroupProps } from './group';
+import { t } from './i18n';
+import { formatCents } from './money';
 import { calm, useGlide } from './motion';
 import { NoticeBar, say } from './notice';
 import { loadRates } from './rates';
@@ -16,10 +17,9 @@ import { Action, Bar, focusNow, InlineForm, LEAVING, Page, Tick, useAction, useP
 import { dayOf, eachText, priceOf, timeOf, transferText, who } from './words';
 
 export function EntryPage({ id, ...props }: GroupProps & { id: string | null }) {
-  // Der Stand beim Öffnen. Kommt währenddessen eine Änderung herein, bleibt die Eingabe unberührt.
   const [entry, setEntry] = useState(() => props.state.entries.find((e) => e.id === id) ?? null);
   const reload = () => setEntry(props.session.snapshot?.entries.find((e) => e.id === id) ?? null);
-  if (id !== null && !entry) return <Page title="Eintrag"><p class="claim">Diesen Eintrag gibt es nicht mehr.</p></Page>;
+  if (id !== null && !entry) return <Page title={t.entry.entry}><p class="claim">{t.entry.gone}</p></Page>;
   if (entry?.deleted) return <Deleted {...props} entry={entry} reload={reload} />;
   if (entry?.type === 'payment') return <Payment {...props} entry={entry} reload={reload} />;
   return <Expense key={entry?.rev ?? 0} {...props} entry={entry} reload={reload} />;
@@ -27,10 +27,8 @@ export function EntryPage({ id, ...props }: GroupProps & { id: string | null }) 
 
 type EditProps = GroupProps & { entry: Entry; reload: () => void };
 
-/** Die eigene Änderung, so wie der Server sie bestätigt hat. Nur darauf darf "Rückgängig" aufbauen. */
 const confirmedRow = (result: Result, id: string) => (result.ok ? result.data.entries.find((e) => e.id === id) : undefined);
 
-/** Ändert einen Eintrag, meldet das Ergebnis und bietet Rückgängig an. */
 async function change({ session, me, entry, reload }: EditProps, values: Partial<Entry>, text: string) {
   const still = here();
   const result = await session.put(me, entry, values);
@@ -46,7 +44,6 @@ async function change({ session, me, entry, reload }: EditProps, values: Partial
     const undone = await session.put(me, after, { payer, participants, cents, original, note, deleted });
     if (!undone.ok) say(explain(undone.error));
   }));
-  // Wer beim Warten schon zurückging, landete sonst eine Seite zu weit.
   if (!still()) return report();
   back({ then: report });
   return LEAVING;
@@ -55,8 +52,8 @@ async function change({ session, me, entry, reload }: EditProps, values: Partial
 function Deleted(props: EditProps) {
   const payment = props.entry.type === 'payment';
   return (
-    <Page title={payment ? 'Überweisung' : 'Ausgabe'} dock={<Action run={() => change(props, { deleted: false }, 'Wiederhergestellt')}>Wiederherstellen</Action>}>
-      <p class="claim">{payment ? 'Diese Überweisung wurde zurückgenommen.' : `${props.entry.note ? `„${props.entry.note}“` : 'Diese Ausgabe'} wurde gelöscht.`}</p>
+    <Page title={payment ? t.entry.transfer : t.common.expense} dock={<Action run={() => change(props, { deleted: false }, t.common.restored)}>{t.common.restore}</Action>}>
+      <p class="claim">{payment ? t.entry.transferUndone : t.entry.expenseGone(props.entry.note)}</p>
     </Page>
   );
 }
@@ -64,19 +61,18 @@ function Deleted(props: EditProps) {
 function Payment(props: EditProps) {
   const { entry, state, me } = props;
   return (
-    <Page title="Überweisung" dock={<Action class="quiet" run={() => change(props, { deleted: true }, 'Überweisung zurückgenommen')}>Zurücknehmen</Action>}>
+    <Page title={t.entry.transfer} dock={<Action class="quiet" run={() => change(props, { deleted: true }, t.entry.tookBack)}>{t.entry.takeBack}</Action>}>
       <p class="lead">{transferText({ members: state.members, me }, entry)}</p>
-      <p class="sub">Abgehakt: {dayOf(entry.at)}, {timeOf(entry.at)}</p>
+      <p class="sub">{t.entry.markedPaid(dayOf(entry.at), timeOf(entry.at))}</p>
     </Page>
   );
 }
 
-/** Maus und Tastatur: Dort tippt man auf echten Tasten. */
 const atDesk = () => matchMedia('(hover: hover) and (pointer: fine) and (min-width: 600px)').matches;
 
-const MISSING = { amount: 'Betrag fehlt', amount_invalid: 'Betrag prüfen', rate: 'Kein Kurs da, bitte Euro eintragen', who: 'Niemand gewählt' };
+const missingText = (missing: Missing) =>
+  ({ amount: t.entry.amountMissing, amount_invalid: t.entry.amountInvalid, rate: t.entry.rateMissing, who: t.entry.nobodyChosen })[missing];
 
-/** Betrag, Zahler, Beteiligte und Ziffern stehen gleichzeitig da. Jede Entscheidung ist ein Tipp. */
 function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null; reload: () => void }) {
   const { session, state: { members }, me } = props;
   const circle = { members, me };
@@ -85,7 +81,6 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   const rates = ratesFor(today, entry);
   const updateRates = () => void loadRates(session.key).then(setToday);
   useEffect(updateRates, []);
-  // Der ganze gespeicherte Betrag ist markiert: Die erste Ziffer ersetzt ihn.
   const [whole, setWhole] = useState(entry !== null);
   const [hint, setHint] = useState('');
   const [newName, setNewName] = useState<string | null>(null);
@@ -97,20 +92,17 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   const track = useGlide<HTMLDivElement>();
   const tiles = useGlide<HTMLDivElement>();
   useEffect(() => { if (!entry && atDesk()) focusNow(amount.current); }, []);
-  // Übersteht das Neuladen, aber nicht das Verlassen.
   useEffect(() => { if (!entry) drafts.save(session.key, packDraft(draft)); }, [draft]);
   useEffect(() => () => { if (!entry) drafts.clear(session.key); }, []);
 
   const people = choicesFor(draft, members).sort((a, b) => Number(b.id === me) - Number(a.id === me));
   const { cents, original, participants, missing } = check(draft, members, rates);
   const all = people.every((m) => participants.includes(m.id));
-  // Was ich jetzt eintrage, zahle nur ich. Wer später beitritt, übernimmt nichts davon.
   const alone = people.length === 1;
   const columns = [1, 2, 4].includes(people.length) ? 2 : 3;
   const two = columns === 2 ? ' two' : '';
   const payerAt = people.findIndex((m) => m.id === draft.payer);
 
-  // Ein langer Betrag wird kleiner. Er schrumpft dorthin, statt zu springen.
   const long = draft.amount.length > 6;
   const size = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -119,7 +111,6 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
     size.current = now;
   }, [long]);
 
-  /** „Alle“ läuft als Welle durch die Haken. Einzelne Tipps wirken ohne Verzögerung. */
   function wave() {
     const { dataset } = tiles.current!;
     dataset.wave = '';
@@ -130,7 +121,6 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   const setAmount = (next: (before: string) => string) => { edit((d) => ({ ...d, amount: next(d.amount) })); setWhole(false); };
   function setCurrency(currency: Currency) {
     edit((d) => ({ ...d, currency }));
-    // Beim Öffnen war vielleicht kein Netz da.
     if (currency !== 'EUR' && !rates[currency]) updateRates();
   }
   const markWhole = () => { if (whole) amount.current?.select(); };
@@ -144,36 +134,33 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
     setNewName(null);
   }
 
-  // Knopf und Enter teilen sich die Sperre, sonst bucht ein zweites Enter doppelt.
   const { busy, start: save } = useAction(async () => {
     if (missing || cents === null) {
-      setHint(MISSING[missing!]);
+      setHint(missingText(missing!));
       if (!calm()) money.current?.animate({ translate: ['0', '-7px', '6px', '-4px', '2px', '0'] }, 320);
       if (missing !== 'who' && atDesk()) amount.current?.focus();
       return;
     }
-    // Getippt, aber nicht hinzugefügt: Ohne diesen Halt fehlte die Person still in der Aufteilung.
     if (newName?.trim()) {
-      setHint('Neue Person erst hinzufügen');
+      setHint(t.entry.addPersonFirst);
       document.querySelector<HTMLInputElement>('.for .input')?.focus();
       return;
     }
     const values = { payer: draft.payer, participants, cents, original, note: draft.note.trim() };
-    if (entry) return change({ ...props, entry, reload }, values, 'Geändert');
+    if (entry) return change({ ...props, entry, reload }, values, t.entry.changed);
     const id = session.add(me, values);
-    if (!id) return say('Dein Browser speichert hier nichts. Öffne die Seite in einem normalen Fenster.');
+    if (!id) return say(t.entry.notSaved);
     drafts.clear(session.key);
     const saved = storage.group(session.key);
     if (saved && saved.currency !== draft.currency) storage.saveGroup({ ...saved, currency: draft.currency });
     markFresh(id, true);
-    back({ top: true, then: () => say(`${priceOf(values)} eingetragen`, async () => {
+    back({ top: true, then: () => say(t.entry.added(priceOf(values)), async () => {
       const undone = await session.undoAdd(me, id);
       if (undone && !undone.ok) say(explain(undone.error));
     }) });
     return LEAVING;
   });
 
-  /** Pfeiltasten wählen, wie bei jeder Gruppe von Auswahlknöpfen. */
   function choosePayer(e: KeyboardEvent) {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!by) return;
@@ -185,27 +172,26 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
 
   return (
     <main class="page entry">
-      <Bar title={entry ? 'Ausgabe ändern' : 'Ausgabe eintragen'}>
-        {entry && <Action class="text" run={() => change({ ...props, entry, reload }, { deleted: true }, 'Ausgabe gelöscht')}>Löschen</Action>}
+      <Bar title={entry ? t.entry.edit : t.common.addExpense}>
+        {entry && <Action class="text" run={() => change({ ...props, entry, reload }, { deleted: true }, t.entry.deleted)}>{t.entry.delete}</Action>}
       </Bar>
 
-      {/* Eine Meldung liegt hier über den Ziffern. Wer weitermacht, hat sie gelesen. */}
       <div class="body" ref={body} onClickCapture={() => say(null)}>
         <div class="total">
           <div ref={money} class={`money ${long ? 'long' : ''} ${whole ? 'whole' : ''} ${draft.amount ? '' : 'empty'}`}>
             <label class="digits"><i aria-hidden="true" ref={digits}>{[...(draft.amount || '0')].map((digit, i) => <b key={`${i}${digit}`}>{digit}</b>)}</i>
-              <input ref={amount} inputMode="none" autocomplete="off" placeholder="0" aria-label={`Betrag in ${nameOf(draft.currency)}`} value={draft.amount} onFocus={markWhole} onClick={markWhole}
+              <input ref={amount} inputMode="none" autocomplete="off" placeholder="0" aria-label={t.entry.amountIn(t.currencies[draft.currency])} value={draft.amount} onFocus={markWhole} onClick={markWhole}
                 onInput={(e) => { const next = typed(e.currentTarget.value, draft.amount); e.currentTarget.value = next; setAmount(() => next); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} /></label>
             <CurrencyPicker value={draft.currency} rates={rates} onPick={setCurrency} />
           </div>
           <p class="each">{hint ? <span class="bad" role="alert">{hint}</span> : cents !== null ? <>
             {original && <span class="euro">= {formatCents(cents)}</span>}{eachText(circle, { payer: draft.payer, participants, cents })}
-          </> : missing === 'rate' && 'Noch kein Kurs'}</p>
+          </> : missing === 'rate' && t.entry.noRate}</p>
         </div>
 
         {!alone && <section class="payer">
-          <h2 id="payer">Wer hat bezahlt?</h2>
+          <h2 id="payer">{t.entry.whoPaid}</h2>
           <div class={`track${two}`} ref={track} role="radiogroup" aria-labelledby="payer" onKeyDown={choosePayer}>
             <span class="thumb" style={{ '--col': payerAt % columns, '--row': Math.floor(payerAt / columns), '--cols': columns, '--rows': Math.ceil(people.length / columns) }} />
             {people.map((m) => (
@@ -215,27 +201,27 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
 
         <section class="for">
           <header>{newName !== null
-            ? <InlineForm label="Name" placeholder="Name" button="Hinzufügen" maxLength={LIMITS.memberName} focus value={newName} onValue={(name) => { setNewName(name); setHint(''); }} onLeave={() => setNewName(null)} run={addPerson} />
+            ? <InlineForm label={t.common.name} placeholder={t.common.name} button={t.common.add} maxLength={LIMITS.memberName} focus value={newName} onValue={(name) => { setNewName(name); setHint(''); }} onLeave={() => setNewName(null)} run={addPerson} />
             : <>
-              <h2>Für wen?</h2>
-              <button type="button" class="text" onClick={() => atOnce(() => setNewName(''))}>Neue Person</button>
+              <h2>{t.entry.forWhom}</h2>
+              <button type="button" class="text" onClick={() => atOnce(() => setNewName(''))}>{t.common.newPerson}</button>
               {people.length > 2 && <button type="button" class="check" aria-pressed={all}
-                onClick={() => { wave(); edit((d) => ({ ...d, who: all ? new Set() : entry ? new Set(people.map((m) => m.id)) : 'all' })); }}><span>Alle</span><Tick /></button>}
+                onClick={() => { wave(); edit((d) => ({ ...d, who: all ? new Set() : entry ? new Set(people.map((m) => m.id)) : 'all' })); }}><span>{t.entry.everyone}</span><Tick /></button>}
             </>}</header>
-          <div class={`tiles${two}`} ref={tiles} role="group" aria-label="Für wen?">{people.map((m, i) => (
+          <div class={`tiles${two}`} ref={tiles} role="group" aria-label={t.entry.forWhom}>{people.map((m, i) => (
             <button type="button" key={m.id} class="check" style={{ '--i': i }} aria-pressed={participants.includes(m.id)} onClick={() => edit((d) => toggle(d, members, m.id))}><span>{who(circle, m.id)}</span><Tick /></button>
           ))}</div>
-          {alone && <p class="card alone">Noch bist du allein. Füge erst die anderen hinzu, sonst zahlst du alles selbst.</p>}
+          {alone && <p class="card alone">{t.entry.alone}</p>}
         </section>
       </div>
 
       <footer class="pad">
         <Pad onKey={(key) => { say(null); setAmount((before) => press(before, key, whole)); }} />
         <div class="inline">
-          <input class="input" autocomplete="off" maxLength={LIMITS.note} placeholder="Wofür? (optional)" aria-label="Wofür? (optional)" enterKeyHint="done" value={draft.note}
+          <input class="input" autocomplete="off" maxLength={LIMITS.note} placeholder={t.entry.note} aria-label={t.entry.note} enterKeyHint="done" value={draft.note}
             onInput={(e) => { const note = e.currentTarget.value; setDraft((d) => ({ ...d, note })); }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (atDesk()) void save(); else e.currentTarget.blur(); } }} />
-          <button type="button" class="primary" disabled={busy || (entry !== null && !isChanged(draft, entry, members))} aria-busy={busy} onClick={save}>{entry ? 'Speichern' : 'Eintragen'}<Tick /></button>
+          <button type="button" class="primary" disabled={busy || (entry !== null && !isChanged(draft, entry, members))} aria-busy={busy} onClick={save}>{entry ? t.common.save : t.entry.submit}<Tick /></button>
         </div>
         <NoticeBar />
       </footer>
@@ -243,30 +229,27 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   );
 }
 
-const perEuro = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rateText = (rate: number) => rate.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Sieht aus wie ein Knopf, öffnet aber die Auswahl des Geräts. Die braucht hier keinen Platz, egal wie viele Währungen es gibt. */
 const CurrencyPicker = ({ value, rates, onPick }: { value: Currency; rates: Rates; onPick: (currency: Currency) => void }) => (
   <span class="unit"><span aria-hidden="true">{value === 'EUR' ? '€' : value}</span>
-    <select aria-label="Währung" value={value} onChange={(e) => onPick(currencyOf(e.currentTarget.value))}>
-      <option value="EUR">Euro</option>
-      {FOREIGN_CODES.map((code) => <option key={code} value={code}>{nameOf(code)}{rates[code] ? ` (1 € = ${perEuro.format(rates[code])})` : ''}</option>)}
+    <select aria-label={t.entry.currency} value={value} onChange={(e) => onPick(currencyOf(e.currentTarget.value))}>
+      <option value="EUR">{t.currencies.EUR}</option>
+      {FOREIGN_CODES.map((code) => <option key={code} value={code}>{t.currencies[code]}{rates[code] ? ` (${t.entry.rate(rateText(rates[code]))})` : ''}</option>)}
     </select></span>
 );
 
 const Pad = ({ onKey }: { onKey: (key: string) => void }) => (
-  <div class="keys" role="group" aria-label="Ziffern">
-    {[...'123456789,0'].map((key) => <Key key={key} label={key === ',' ? 'Komma' : key} onKey={() => onKey(key)}>{key}</Key>)}
-    <Key label="Letzte Ziffer löschen" onKey={() => onKey('x')}>
+  <div class="keys" role="group" aria-label={t.entry.digits}>
+    {[...`123456789${t.decimal}0`].map((key) => <Key key={key} label={key === t.decimal ? t.entry.decimalKey : key} onKey={() => onKey(key)}>{key}</Key>)}
+    <Key label={t.entry.deleteDigit} onKey={() => onKey('x')}>
       <svg viewBox="0 0 28 22" aria-hidden="true"><path d="M9 2h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9l-7-9zM13 7.5l7 7M20 7.5l-7 7" /></svg>
     </Key>
   </div>
 );
 
-/** Wann zuletzt eine Taste berührt war. Gilt für alle zusammen: Gleitet das Blatt noch, trifft der Klick danach eine andere Taste. */
 let touched = -Infinity;
 
-/** Reagiert schon beim Berühren, wie eine echte Taste. Der Klick danach zählt nur, wenn ihn keine Berührung ausgelöst hat. */
 function Key({ label, onKey, children }: { label: string; onKey: () => void; children: ComponentChildren }) {
   const release = () => { touched = performance.now(); };
   return (

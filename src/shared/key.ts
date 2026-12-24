@@ -1,14 +1,11 @@
-/** Schlüssel und IDs. Nur Buchstaben und Ziffern, damit Messenger Links nicht abschneiden. */
-
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-const KEY_LENGTH = 22; // rund 131 Bit
+const KEY_LENGTH = 22;
 const ID_LENGTH = 16;
 
 function random(length: number): string {
   let result = '';
   while (result.length < length) {
     for (const byte of crypto.getRandomValues(new Uint8Array(length * 2))) {
-      // 248 = 4 * 62. Größere Werte verwerfen, sonst kämen manche Zeichen häufiger vor.
       if (byte < 248 && result.length < length) result += ALPHABET[byte % 62];
     }
   }
@@ -25,7 +22,6 @@ export const isId = (value: unknown): value is string =>
 
 export const linkFor = (origin: string, key: string) => `${origin}/g#${key}`;
 
-/** Findet den Schlüssel in einem Link, auch wenn Text drumherum steht. */
 export function keyFrom(text: string): string | null {
   const value = text.trim();
   if (isKey(value)) return value;

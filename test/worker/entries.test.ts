@@ -4,20 +4,18 @@ import { newId } from '../../src/shared/key';
 import { TIMES } from '../../src/shared/limits';
 import { makeGroup, payment, rows } from './helpers';
 
-// ---------- Einträge ----------
-
-test('Neuer Eintrag doppelt gesendet zählt einmal und überschreibt nichts', async () => {
+test('A new entry sent twice counts once and overwrites nothing', async () => {
   const { put, edit, find, state } = await makeGroup();
   const id = newId();
   await put(id, { cents: 3000 });
   await edit(await find(id), { cents: 5000 });
-  const again = await put(id, { cents: 3000 }); // Antwort ging verloren, Gerät sendet erneut
+  const again = await put(id, { cents: 3000 });
   expect(again.status).toBe(200);
   expect((await find(id)).cents).toBe(5000);
   expect((await state()).entries).toHaveLength(1);
 });
 
-test('Zwei ändern dieselbe Ausgabe: der Zweite wird gewarnt', async () => {
+test('Two people edit the same expense: the second one is warned', async () => {
   const { put, edit, find } = await makeGroup();
   const id = newId();
   await put(id, {});
@@ -26,11 +24,10 @@ test('Zwei ändern dieselbe Ausgabe: der Zweite wird gewarnt', async () => {
   expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
   const winner = results[0]!.status === 200 ? 100 : 200;
   expect((await find(id)).cents).toBe(winner);
-  // Dieselbe Änderung noch einmal, weil die Antwort verloren ging: kein Fehler.
   expect((await edit(before, { cents: winner })).status).toBe(200);
 });
 
-test('Löschen und wiederherstellen', async () => {
+test('Delete and restore', async () => {
   const { put, edit, find, state } = await makeGroup();
   const id = newId();
   await put(id, {});
@@ -40,23 +37,21 @@ test('Löschen und wiederherstellen', async () => {
   expect(rows(await state())).toHaveLength(2);
 });
 
-test('Reihenfolge der Personen ist egal für die Rechnung', async () => {
+test('The order of people does not affect the calculation', async () => {
   const { ids, put, find } = await makeGroup();
   const id = newId();
   await put(id, { participants: [...ids].reverse() });
   expect((await find(id)).participants).toEqual(ids);
 });
 
-test('Datum weit in der Zukunft wird begrenzt', async () => {
+test('A date far in the future is capped', async () => {
   const { put, find } = await makeGroup();
   const id = newId();
   await put(id, { at: 9e15 });
   expect((await find(id)).at).toBeLessThanOrEqual(Date.now() + TIMES.day);
 });
 
-// ---------- Abhaken ----------
-
-test('Haken setzen, zurücknehmen, wieder setzen', async () => {
+test('Tick, untick, tick again', async () => {
   const { put, edit, find, state } = await makeGroup();
   await put(newId(), {});
   const { group } = await state();
@@ -73,7 +68,7 @@ test('Haken setzen, zurücknehmen, wieder setzen', async () => {
   expect(after.group.planRev).toBe(group.planRev);
 });
 
-test('Zwei haken dieselbe Zeile ab: gebucht wird einmal', async () => {
+test('Two people tick the same row: it is booked once', async () => {
   const { put, state } = await makeGroup();
   await put(newId(), {});
   const { group } = await state();
@@ -83,7 +78,7 @@ test('Zwei haken dieselbe Zeile ab: gebucht wird einmal', async () => {
   expect((await state()).entries.filter((e) => e.type === 'payment')).toHaveLength(1);
 });
 
-test('Abhaken mit veraltetem Plan oder falschem Betrag wird abgelehnt', async () => {
+test('Ticking with an outdated plan or wrong amount is rejected', async () => {
   const { put, state } = await makeGroup();
   await put(newId(), {});
   const old = await state();
@@ -93,7 +88,7 @@ test('Abhaken mit veraltetem Plan oder falschem Betrag wird abgelehnt', async ()
   expect(await put(newId(), payment(row!, (await state()).group.planRev))).toMatchObject({ status: 409, data: { error: 'plan_changed' } });
 });
 
-test('Nur die Notiz ändern lässt Haken stehen', async () => {
+test('Changing only the note keeps ticks', async () => {
   const { put, edit, find, state } = await makeGroup();
   const id = newId();
   await put(id, {});
@@ -103,7 +98,7 @@ test('Nur die Notiz ändern lässt Haken stehen', async () => {
   expect(rows(await state()).filter((r) => r.paidBy)).toHaveLength(1);
 });
 
-test('Zahler oder Beteiligte ändern rechnet neu, bezahltes Geld bleibt sichtbar', async () => {
+test('Changing payer or participants recalculates, paid money stays visible', async () => {
   for (const change of [(ids: string[]) => ({ payer: ids[1]! }), (ids: string[]) => ({ participants: ids.slice(0, 2) })]) {
     const { ids, put, edit, find, state } = await makeGroup();
     const id = newId();
@@ -113,7 +108,6 @@ test('Zahler oder Beteiligte ändern rechnet neu, bezahltes Geld bleibt sichtbar
     await edit(await find(id), change(ids));
     const after = await state();
     expect(after.group.planRev).toBeGreaterThan(before.group.planRev);
-    // Der Plan gleicht genau die Salden aus, in denen die Zahlung steckt.
     const open = balances(after.members, after.entries);
     for (const r of rows(after)) {
       open.set(r.from, open.get(r.from)! + r.cents);
@@ -123,7 +117,7 @@ test('Zahler oder Beteiligte ändern rechnet neu, bezahltes Geld bleibt sichtbar
   }
 });
 
-test('An einer Zahlung lassen sich weder Betrag noch Art ändern', async () => {
+test('Neither amount nor type of a payment can be changed', async () => {
   const { put, edit, find, state } = await makeGroup();
   await put(newId(), {});
   const { group } = await state();
@@ -133,7 +127,7 @@ test('An einer Zahlung lassen sich weder Betrag noch Art ändern', async () => {
   expect((await edit(await find(id), { type: 'expense', planRev: null })).status).toBe(400);
 });
 
-test('Zahlung aus altem Plan wiederherstellen: kein Geld verschwindet', async () => {
+test('Restoring a payment from an old plan: no money disappears', async () => {
   const { ids, put, edit, find, state } = await makeGroup();
   await put(newId(), { cents: 3000 });
   let s = await state();
@@ -146,13 +140,12 @@ test('Zahlung aus altem Plan wiederherstellen: kein Geld verschwindet', async ()
   await edit(await find(oldPayment), { deleted: false });
 
   s = await state();
-  // B hat 10 € zu viel gezahlt. Der Plan muss das zeigen und keine weitere Zahlung von B fordern.
   expect(balances(s.members, s.entries).get(ids[1]!)).toBe(1000);
   expect(rows(s).some((r) => r.from === ids[1])).toBe(false);
   expect(rows(s).some((r) => r.to === ids[1])).toBe(true);
 });
 
-test('Zahlung aus altem Plan wiederherstellen, obwohl dieselbe Zeile anders abgehakt ist', async () => {
+test('Restoring a payment from an old plan although the same row was ticked differently', async () => {
   const { put, edit, find, state } = await makeGroup();
   await put(newId(), {});
   const s = await state();

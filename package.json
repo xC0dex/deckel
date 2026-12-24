@@ -2,7 +2,7 @@
   "name": "deckel",
   "private": true,
   "version": "0.1.0",
-  "description": "Gruppenkasse per Link, ohne Konto. Zum Selbsthosten bei Cloudflare.",
+  "description": "Shared expenses via a link, no account needed. Self-hosted on Cloudflare.",
   "license": "MIT",
   "type": "module",
   "engines": {

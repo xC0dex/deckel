@@ -10,7 +10,6 @@ const expense = (payer: string, cents: number, participants: string[], extra: Pa
 });
 const abc = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
 
-/** Zufällige Gruppe mit Ausgaben. */
 const group = (maxPeople: number, maxCents = 100_000) =>
   fc.integer({ min: 2, max: maxPeople }).chain((n) => {
     const id = fc.integer({ min: 0, max: n - 1 }).map((i) => `p${i}`);
@@ -27,27 +26,26 @@ const group = (maxPeople: number, maxCents = 100_000) =>
     });
   });
 
-test('Restcents trägt, wer bezahlt hat, sonst die Ersten der Liste', () => {
+test('Leftover cents go to the payer, otherwise to the first in the list', () => {
   expect([...split(expense('b', 1000, ['a', 'b', 'c'])).values()]).toEqual([333, 334, 333]);
   expect([...split(expense('d', 1001, ['a', 'b', 'c'])).values()]).toEqual([334, 334, 333]);
 });
 
-test('Nur für eine andere Person: sie schuldet alles', () => {
+test('Only for another person: they owe everything', () => {
   expect(transfers(balances(abc, [expense('a', 1500, ['b'])]))).toEqual([{ from: 'b', to: 'a', cents: 1500 }]);
 });
 
-test('Gelöschte Einträge zählen nicht', () => {
+test('Deleted entries do not count', () => {
   expect(transfers(balances(abc, [expense('a', 1500, ['b'], { deleted: true })]))).toEqual([]);
 });
 
-test('Knifflig: größter Schuldner an größten Gläubiger wäre hier eine Zahlung zu viel', () => {
+test('Tricky: largest debtor to largest creditor would need one payment too many', () => {
   const five = [...abc, { id: 'e' }];
-  // Salden: a -5, b -4, c -2, d +6, e +5. {a,e} und {b,c,d} gehen jeweils in sich auf.
   const entries = [expense('e', 500, ['a']), expense('d', 400, ['b']), expense('d', 200, ['c'])];
   expect(transfers(balances(five, entries))).toHaveLength(3);
 });
 
-test('Je Person: ausgelegt, Anteil, offen', () => {
+test('Per person: paid, share, open', () => {
   const entries = [expense('a', 4000, ['a', 'b', 'c', 'd']), expense('b', 1000, ['a'], { type: 'payment', planRev: 1 })];
   expect(totals(abc, entries).slice(0, 3)).toEqual([
     { id: 'a', paid: 4000, share: 1000, open: 2000 },
@@ -56,23 +54,23 @@ test('Je Person: ausgelegt, Anteil, offen', () => {
   ]);
 });
 
-test('Zufällig: Salden ergeben 0, der Plan gleicht alles aus, kein Paar doppelt', () => {
+test('Random: balances sum to 0, the plan settles everything, no pair twice', () => {
   fc.assert(fc.property(group(9), ({ members, entries }) => {
-    const saldo = balances(members, entries);
-    expect([...saldo.values()].reduce((a, b) => a + b)).toBe(0);
-    const rows = transfers(saldo);
+    const balance = balances(members, entries);
+    expect([...balance.values()].reduce((a, b) => a + b)).toBe(0);
+    const rows = transfers(balance);
     expect(rows.length).toBeLessThan(members.length);
     expect(new Set(rows.map((r) => `${r.from} ${r.to}`)).size).toBe(rows.length);
     for (const r of rows) {
       expect(r.cents).toBeGreaterThan(0);
-      saldo.set(r.from, saldo.get(r.from)! + r.cents);
-      saldo.set(r.to, saldo.get(r.to)! - r.cents);
+      balance.set(r.from, balance.get(r.from)! + r.cents);
+      balance.set(r.to, balance.get(r.to)! - r.cents);
     }
-    expect([...saldo.values()].every((c) => c === 0)).toBe(true);
+    expect([...balance.values()].every((c) => c === 0)).toBe(true);
   }), { numRuns: 1000 });
 });
 
-test('Zufällig: Abhaken ändert keine Zeile, am Ende sind alle quitt', () => {
+test('Random: ticking changes no row, everyone is settled in the end', () => {
   fc.assert(fc.property(group(7), fc.array(fc.nat(), { minLength: 10, maxLength: 10 }), ({ members, entries }, picks) => {
     const strip = () => plan(members, entries, 7).map(({ from, to, cents }) => ({ from, to, cents }));
     const before = strip();
@@ -84,12 +82,10 @@ test('Zufällig: Abhaken ändert keine Zeile, am Ende sind alle quitt', () => {
       expect(strip()).toEqual(before);
     }
     expect([...balances(members, entries).values()].every((c) => c === 0)).toBe(true);
-    // Ein neuer Plan rechnet die Haken ein, also bleibt nichts offen.
     expect(plan(members, entries, 8)).toEqual([]);
   }), { numRuns: 500 });
 });
 
-/** Unabhängige Gegenprobe: alle Wege durchprobieren, den ersten Saldo auszugleichen. */
 function bruteForce(values: number[]): number {
   const [first, ...rest] = values.filter((x) => x !== 0);
   if (first === undefined) return 0;
@@ -100,15 +96,14 @@ function bruteForce(values: number[]): number {
   return best;
 }
 
-test('Zufällig: immer die kleinstmögliche Zahl an Zahlungen', () => {
-  // Kleine Beträge, damit Salden oft genau aufgehen.
+test('Random: always the smallest possible number of payments', () => {
   fc.assert(fc.property(group(7, 5), ({ members, entries }) => {
-    const saldo = balances(members, entries);
-    expect(transfers(saldo)).toHaveLength(bruteForce([...saldo.values()]));
+    const balance = balances(members, entries);
+    expect(transfers(balance)).toHaveLength(bruteForce([...balance.values()]));
   }), { numRuns: 1000 });
 });
 
-test('Große Gruppen: 16 Personen schnell genug, 50 mit höchstens 49 Zahlungen', () => {
+test('Large groups: 16 people fast enough, 50 with at most 49 payments', () => {
   for (const n of [16, 50]) {
     const members = people(n);
     const entries = members.map((m, i) => expense(m.id, 1000 + i * i * 7, members.map((x) => x.id)));

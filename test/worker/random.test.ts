@@ -3,7 +3,6 @@ import { balances } from '../../src/core/settle';
 import { newId } from '../../src/shared/key';
 import { makeGroup, payment, rows } from './helpers';
 
-/** Zufall mit festem Startwert: Ein Fehler lässt sich wiederholen, und kein Deployment scheitert zufällig. */
 function generator(seed: number) {
   let state = seed;
   return () => {
@@ -12,8 +11,7 @@ function generator(seed: number) {
   };
 }
 
-// Wenige Anfragen: Die Testumgebung wird mit jeder langsamer, der echte Server nicht.
-test('Zufällige Abläufe: Plan und Salden passen nach jedem Schritt zusammen', async () => {
+test('Random sequences: plan and balances match after every step', async () => {
   await Promise.all([1, 2, 3, 4, 5].map(async (seed) => {
     const random = generator(seed);
     const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!;
@@ -36,16 +34,14 @@ test('Zufällige Abläufe: Plan und Salden passen nach jedem Schritt zusammen', 
       expect([200, 409], `Startwert ${seed}, Schritt ${step}`).toContain(result.status);
 
       const after = await state();
-      // Jeder gültige Haken gehört zu einer Zeile, sonst wäre Geld unsichtbar.
       const ticks = after.entries.filter((e) => e.type === 'payment' && !e.deleted && e.planRev === after.group.planRev);
       expect(rows(after).filter((r) => r.paidBy !== null)).toHaveLength(ticks.length);
-      // Offene Zeilen gleichen genau die offenen Salden aus.
-      const saldo = balances(after.members, after.entries);
+      const balance = balances(after.members, after.entries);
       for (const r of rows(after)) if (r.paidBy === null) {
-        saldo.set(r.from, saldo.get(r.from)! + r.cents);
-        saldo.set(r.to, saldo.get(r.to)! - r.cents);
+        balance.set(r.from, balance.get(r.from)! + r.cents);
+        balance.set(r.to, balance.get(r.to)! - r.cents);
       }
-      expect([...saldo.values()].every((c) => c === 0)).toBe(true);
+      expect([...balance.values()].every((c) => c === 0)).toBe(true);
       if (after.group.planRev === s.group.planRev) {
         expect(rows(after).map((r) => [r.from, r.to, r.cents])).toEqual(planned.map((r) => [r.from, r.to, r.cents]));
       }

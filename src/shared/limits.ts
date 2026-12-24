@@ -7,16 +7,13 @@ export const LIMITS = {
   memberName: 30,
   bodyBytes: 16 * 1024,
   history: 500,
-  /** Gleichzeitige Live-Verbindungen je Gruppe. Reicht für vier Geräte je Person. */
   sockets: 200,
 } as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 export const TIMES = {
   day: DAY,
-  /** So lange lässt sich eine gelöschte Gruppe wiederherstellen. */
   restore: 30 * DAY,
-  /** So lange bleibt eine ungenutzte Gruppe bestehen. */
   unused: 365 * DAY,
 } as const;
 

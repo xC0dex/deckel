@@ -1,5 +1,5 @@
-/** Rückmeldung zur letzten Aktion, wahlweise mit "Rückgängig". */
 import { useEffect, useState } from 'preact/hooks';
+import { t } from './i18n';
 import { useGlide } from './motion';
 
 interface Notice { text: string; undo?: () => unknown }
@@ -25,7 +25,6 @@ function useNotice() {
   return notice;
 }
 
-/** Sichtbar in der unteren Leiste, damit sie nie Titel oder Zurück-Knopf verdeckt. */
 export function NoticeBar() {
   const notice = useNotice();
   const spot = useGlide<HTMLDivElement>(true);
@@ -33,11 +32,10 @@ export function NoticeBar() {
     <div class="notices" ref={spot}>{notice && (
       <div class="notice" key={notice.text}>
         <p>{notice.text}</p>
-        {notice.undo && <button type="button" onClick={() => { const { undo } = notice; say(null); void undo!(); }}>Rückgängig</button>}
+        {notice.undo && <button type="button" onClick={() => { const { undo } = notice; say(null); void undo!(); }}>{t.common.undo}</button>}
       </div>
     )}</div>
   );
 }
 
-/** Bleibt über alle Seiten hinweg stehen. Nur so lesen Screenreader jede Meldung vor. */
 export const NoticeReader = () => <div class="hidden-text" role="status">{useNotice()?.text}</div>;

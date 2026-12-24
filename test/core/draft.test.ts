@@ -1,35 +1,38 @@
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, unpackDraft } from '../../src/app/draft';
+import { setLanguage } from '../../src/app/i18n';
 import type { Entry, Member } from '../../src/shared/types';
+
+beforeEach(() => setLanguage('de'));
 
 const member = (id: string, position: number, hidden = false): Member => ({ id, name: id, position, hidden, rev: 1 });
 const [anna, ben, cem] = [member('anna', 0), member('ben', 1), member('cem', 2)];
 const pizza: Entry = { id: 'x', type: 'expense', payer: 'anna', participants: ['anna', 'ben'], cents: 5000, note: 'Pizza', at: 0, planRev: null, deleted: false, rev: 3 };
 
-test('Neue Ausgabe gilt für alle, auch für jemanden, der gerade beitritt', () => {
+test('A new expense covers everyone, including someone who is just joining', () => {
   const draft = newDraft('anna');
   expect(participantsOf(draft, [anna, ben])).toEqual(['anna', 'ben']);
   expect(participantsOf(draft, [anna, ben, cem])).toEqual(['anna', 'ben', 'cem']);
 });
 
-test('Nach einer Auswahl von Hand kommt niemand still dazu', () => {
+test('After a manual selection nobody is added silently', () => {
   const draft = toggle(newDraft('anna'), [anna, ben], 'ben');
   expect(participantsOf(draft, [anna, ben, cem])).toEqual(['anna']);
   expect(participantsOf(include(draft, 'cem'), [anna, ben, cem])).toEqual(['anna', 'cem']);
 });
 
-test('Beim Ändern zahlt niemand mit, der später beitrat', () => {
+test('Editing does not charge people who joined later', () => {
   expect(participantsOf(draftOf(pizza), [anna, ben, cem])).toEqual(['anna', 'ben']);
 });
 
-test('Ausgeblendete bleiben sichtbar, wenn sie zahlen oder dabei sind', () => {
+test('Hidden members stay visible when they pay or take part', () => {
   const hidden = [member('anna', 0, true), member('ben', 1, true), cem];
   expect(choicesFor(draftOf(pizza), hidden).map((m) => m.id)).toEqual(['anna', 'ben', 'cem']);
   expect(choicesFor(newDraft('anna'), hidden).map((m) => m.id)).toEqual(['anna', 'cem']);
   expect(participantsOf(newDraft('anna'), hidden)).toEqual(['cem']);
 });
 
-test('Sagt, was noch fehlt', () => {
+test('Reports what is still missing', () => {
   const draft = newDraft('anna');
   expect(check(draft, [anna]).missing).toBe('amount');
   expect(check({ ...draft, amount: '1,2,3' }, [anna]).missing).toBe('amount_invalid');
@@ -40,21 +43,21 @@ test('Sagt, was noch fehlt', () => {
 const rates = { DKK: 7.4756, SEK: 11.2235 };
 const taxi: Entry = { ...pizza, cents: 4682, original: { currency: 'DKK', amount: 35000, rate: 7.4756 } };
 
-test('Fremde Währung: gerechnet wird in Euro, der Originalbetrag bleibt dabei', () => {
+test('Foreign currency: calculated in euros, the original amount is kept', () => {
   const draft = { ...newDraft('anna', 'DKK'), amount: '350' };
   expect(check(draft, [anna], rates)).toEqual({ cents: 4682, original: { currency: 'DKK', amount: 35000, rate: 7.4756 }, participants: ['anna'], missing: null });
   expect(check({ ...draft, currency: 'SEK' }, [anna], rates).cents).toBe(3118);
   expect(check({ ...draft, currency: 'EUR' }, [anna], rates)).toMatchObject({ cents: 35000, original: null });
 });
 
-test('Ohne Kurs oder unter einem Cent wird nichts gebucht', () => {
+test('Nothing is booked without a rate or below one cent', () => {
   const draft = { ...newDraft('anna', 'DKK'), amount: '350' };
   expect(check(draft, [anna], {})).toMatchObject({ cents: null, missing: 'rate' });
   expect(check({ ...draft, amount: '' }, [anna], {}).missing).toBe('amount');
   expect(check({ ...draft, amount: '0,01' }, [anna], rates)).toMatchObject({ cents: null, missing: 'amount_invalid' });
 });
 
-test('Beim Ändern gilt der Kurs von damals', () => {
+test('Editing keeps the original rate', () => {
   const now = { DKK: 8, SEK: 12 };
   const draft = draftOf(taxi);
   expect(draft).toMatchObject({ amount: '350', currency: 'DKK' });
@@ -65,7 +68,7 @@ test('Beim Ändern gilt der Kurs von damals', () => {
   expect(ratesFor(now, null)).toEqual(now);
 });
 
-test('Zifferntasten: nur gültige Beträge, höchstens 999.999,99', () => {
+test('Digit keys: only valid amounts, at most 999,999.99', () => {
   const tap = (keys: string) => [...keys].reduce((amount, key) => press(amount, key), '');
   expect(tap('47,50')).toBe('47,50');
   expect(tap('47,509')).toBe('47,50');
@@ -77,13 +80,13 @@ test('Zifferntasten: nur gültige Beträge, höchstens 999.999,99', () => {
   expect(tap('x')).toBe('');
 });
 
-test('Beim Ändern ersetzt die erste Ziffer den ganzen Betrag', () => {
+test('When editing, the first digit replaces the whole amount', () => {
   expect(press('52,35', '9', true)).toBe('9');
   expect(press('52,35', ',', true)).toBe('0,');
   expect(press('52,35', 'x', true)).toBe('52,3');
 });
 
-test('Tippen auf der Tastatur und Einfügen', () => {
+test('Typing and pasting', () => {
   expect(typed('12.5', '12.')).toBe('12,5');
   expect(typed('12a', '12')).toBe('12');
   expect(typed('1.234,50 €', '')).toBe('1234,50');
@@ -91,7 +94,7 @@ test('Tippen auf der Tastatur und Einfügen', () => {
   expect(typed('', '5')).toBe('');
 });
 
-test('Speichern erst nach einer echten Änderung', () => {
+test('Saving requires an actual change', () => {
   const draft = draftOf(pizza);
   const all = [anna, ben, cem];
   expect(isChanged(draft, pizza, all)).toBe(false);
@@ -101,12 +104,22 @@ test('Speichern erst nach einer echten Änderung', () => {
   expect(isChanged({ ...draft, payer: 'ben' }, pizza, all)).toBe(true);
 });
 
-test('Angefangene Ausgabe übersteht das Neuladen, Kaputtes und Unbekanntes nicht', () => {
+test('A started expense survives a reload, broken or unknown data does not', () => {
   const members = [anna, ben, cem];
   const started = { ...newDraft('ben'), amount: '33,33', note: 'Halb' };
   expect(unpackDraft(packDraft(started), members)).toEqual(started);
   expect(unpackDraft(packDraft({ ...started, currency: 'SEK' }), members)?.currency).toBe('SEK');
   const picked = toggle(started, members, 'cem');
   expect(unpackDraft(packDraft(picked), members)).toEqual(picked);
-  for (const bad of [null, '', '{}', 'null', packDraft(newDraft('fremd'))]) expect(unpackDraft(bad, members)).toBeNull();
+  for (const bad of [null, '', '{}', 'null', packDraft(newDraft('stranger'))]) expect(unpackDraft(bad, members)).toBeNull();
+});
+
+test('English input uses a decimal point', () => {
+  setLanguage('en');
+  expect([...'47.509'].reduce((amount, key) => press(amount, key), '')).toBe('47.50');
+  expect(press('', '.')).toBe('0.');
+  expect(typed('1,234.50', '')).toBe('1234.50');
+  expect(typed('12,5', '12,')).toBe('12.5');
+  expect(draftOf({ ...pizza, cents: 5235 }).amount).toBe('52.35');
+  expect(isChanged(draftOf({ ...pizza, cents: 5235 }), { ...pizza, cents: 5235 }, [anna, ben])).toBe(false);
 });

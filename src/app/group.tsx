@@ -1,6 +1,5 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { formatCents } from '../core/money';
 import { LIMITS } from '../shared/limits';
 import type { Entry } from '../shared/types';
 import { sameName } from '../shared/validate';
@@ -8,11 +7,13 @@ import { explain } from './api';
 import { EntryPage } from './entry';
 import { useRoll } from './feel';
 import { HistoryPage } from './history';
+import { t } from './i18n';
 import { InfoPage, QrCode } from './info';
+import { formatCents } from './money';
 import { appear, makeRoom, useGlide } from './motion';
 import { say } from './notice';
 import { back, go, here, replace, type View } from './router';
-import { Session, standOf } from './session';
+import { balanceOf, Session } from './session';
 import { SettlePage } from './settle';
 import { storage, type Snapshot } from './storage';
 import { Action, Bar, cardOf, Dock, InlineForm, Page, shareLink, Sum, Tick, tone, usePersonId } from './ui';
@@ -55,7 +56,6 @@ export function Group({ groupKey, view }: { groupKey: string; view: View }) {
     return () => { document.title = 'Deckel'; };
   }, [name]);
 
-  // Musste die Gruppe erst geladen werden, blendet ihr Inhalt ein, statt aufzuspringen.
   const loaded = !!state;
   const wasLoaded = useRef(loaded);
   useLayoutEffect(() => {
@@ -88,21 +88,19 @@ export function Group({ groupKey, view }: { groupKey: string; view: View }) {
 }
 
 function Loading({ session }: { session: Session }) {
-  // Lädt es schnell, soll kein Text aufblitzen.
   const [late, setLate] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setLate(true), 300);
     return () => clearTimeout(timer);
   }, []);
   return (
-    <Page title={storage.group(session.key)?.name ?? 'Gruppe'} onBack={toList}
-      dock={session.offline && <button type="button" class="primary" onClick={() => session.wake()}>Noch einmal versuchen</button>}>
-      <p class="claim">{session.offline ? 'Keine Verbindung. Beim ersten Öffnen braucht die Gruppe Internet.' : late && 'Wird geladen …'}</p>
+    <Page title={storage.group(session.key)?.name ?? t.common.group} onBack={toList}
+      dock={session.offline && <button type="button" class="primary" onClick={() => session.wake()}>{t.group.retry}</button>}>
+      <p class="claim">{session.offline ? t.group.noConnection : late && t.group.loading}</p>
     </Page>
   );
 }
 
-/** Gelöscht oder unbekannt. */
 function Gone({ session, me }: { session: Session; me: string | null }) {
   const { error, name, until } = session.problem!;
   const forget = () => {
@@ -115,19 +113,18 @@ function Gone({ session, me }: { session: Session; me: string | null }) {
     session.wake();
   }
   return (
-    <Page title={name ?? storage.group(session.key)?.name ?? 'Gruppe'} onBack={toList} dock={<>
-      {error === 'deleted' && <Action run={restore}>Wiederherstellen</Action>}
-      {storage.group(session.key) && <button type="button" class="quiet" onClick={forget}>Aus meiner Liste entfernen</button>}
+    <Page title={name ?? storage.group(session.key)?.name ?? t.common.group} onBack={toList} dock={<>
+      {error === 'deleted' && <Action run={restore}>{t.common.restore}</Action>}
+      {storage.group(session.key) && <button type="button" class="quiet" onClick={forget}>{t.group.forget}</button>}
     </>}>
       <p class="claim">{error === 'deleted'
-        ? `Diese Gruppe wurde gelöscht. Bis ${dateOf(until!)} lässt sie sich wiederherstellen.`
-        : 'Diese Gruppe gibt es nicht. Lass dir den Link noch einmal schicken.'}</p>
+        ? t.group.deletedUntil(dateOf(until!))
+        : t.group.unknown}</p>
     </Page>
   );
 }
 
 function Who({ session, state, known, onChosen }: { session: Session; state: Snapshot; known: boolean; onChosen: (id: string, stay: boolean) => void }) {
-  // Wer schon in einer anderen Gruppe ist, muss sich hier nur bestätigen.
   const [name, setName] = useState(() => {
     const own = known ? '' : storage.ownName();
     return state.members.some((m) => sameName(m.name, own)) ? '' : own;
@@ -137,7 +134,6 @@ function Who({ session, state, known, onChosen }: { session: Session; state: Sna
 
   async function join(value: string) {
     if (same && !same.hidden) return onChosen(same.id, true);
-    // Wer als ausgeblendete Person zurückkommt, ist wieder dabei. Sonst fehlte sie bei „alle“.
     const [id, base, name] = same ? [same.id, same.rev, same.name] : [person.idFor(value), 0, value];
     const still = here();
     const result = await session.send('PUT', `/members/${id}`, { actor: id, base, name, hidden: false });
@@ -149,33 +145,30 @@ function Who({ session, state, known, onChosen }: { session: Session; state: Sna
     <main class="page">
       <Bar title={state.group.name} onBack={known ? () => back() : toList} />
       <div class="body">
-        <h2 class="lead">Wer bist du?</h2>
+        <h2 class="lead">{t.group.whoAreYou}</h2>
         <div class="names">{state.members.filter((m) => !m.hidden).map((m) => (
           <button type="button" key={m.id} class="quiet" onClick={() => onChosen(m.id, true)}>{m.name}<Tick /></button>
         ))}</div>
       </div>
       <Dock>
-        <p role="status" class={same ? '' : 'sub'}>{same ? `${same.name} gibt es hier schon. Bist du das?` : 'Nicht dabei?'}</p>
-        <InlineForm label="Dein Name" placeholder="Dein Name" autocomplete="given-name" enterKeyHint="go" maxLength={LIMITS.memberName}
-          button={same ? 'Ja, bin ich' : 'Mitmachen'} value={name} onValue={setName} run={join} />
+        <p role="status" class={same ? '' : 'sub'}>{same ? t.group.nameExists(same.name) : t.group.notListed}</p>
+        <InlineForm label={t.group.yourName} placeholder={t.group.yourName} autocomplete="given-name" enterKeyHint="go" maxLength={LIMITS.memberName}
+          button={same ? t.group.thatsMe : t.group.join} value={name} onValue={setName} run={join} />
       </Dock>
     </main>
   );
 }
 
-/** Zuletzt Eingetragenes oder Geändertes, damit die Zeile kurz aufleuchtet. */
 let fresh: { id: string; at: number; added: boolean } | null = null;
 export const markFresh = (id: string, added = false) => { fresh = { id, at: Date.now(), added }; };
 
-/** Der eigene Stand. Zählt für sich allein, damit nicht in jedem Bild die ganze Liste neu entsteht. */
-function Stand({ session, saldo }: { session: Session; saldo: number }) {
-  // Farbe und Worte gehören zur gezeigten Zahl. Dreht der Stand ins Plus, wechselt die Farbe genau bei null.
-  const shown = useRoll(session.key, saldo);
+function Balance({ session, balance }: { session: Session; balance: number }) {
+  const shown = useRoll(session.key, balance);
   return (
-    <section class={`card stand ${tone(shown)}`} {...cardOf(session.key)} aria-label="Dein Stand">
-      <p>{shown > 0 ? 'Du bekommst noch' : shown < 0 ? 'Du zahlst noch' : 'Du bist'}</p>
-      <Sum>{shown ? formatCents(Math.abs(shown)) : 'quitt'}</Sum>
-      <button type="button" class="quiet" onClick={() => go({ name: 'settle' })}>Abrechnen<Tick /></button>
+    <section class={`card balance ${tone(shown)}`} {...cardOf(session.key)} aria-label={t.group.yourBalance}>
+      <p>{shown > 0 ? t.common.youGet : shown < 0 ? t.common.youOwe : t.group.youAre}</p>
+      <Sum>{shown ? formatCents(Math.abs(shown)) : t.common.settled}</Sum>
+      <button type="button" class="quiet" onClick={() => go({ name: 'settle' })}>{t.common.settleUp}<Tick /></button>
     </section>
   );
 }
@@ -196,41 +189,40 @@ function Overview({ session, state, me }: GroupProps) {
   }, []);
   const visible = members.filter((m) => !m.hidden);
   const waiting = session.waiting;
-  // Wartendes, das gleich durch ist, steht schon wie gebucht in der Liste. So flackert beim Senden nichts.
   const held = waiting.filter((p) => p.failed || session.stuck);
   const sending = waiting.filter((p) => !held.includes(p)).map((p): Entry => ({ ...p.value, id: p.id, rev: 0 }));
   const entries = [...sending, ...session.entries.filter((e) => !e.deleted)].sort((a, b) => b.at - a.at);
   const none = entries.length === 0 && held.length === 0;
   const alone = none && members.length === 1;
-  const saldo = standOf(state, session.entries, waiting, me)!;
+  const balance = balanceOf(state, session.entries, waiting, me)!;
 
-  const names = session.offline && !session.live ? 'Offline, letzter Stand'
-    : visible.length === 1 && visible[0]!.id === me ? 'Nur du'
+  const names = session.offline && !session.live ? t.group.offline
+    : visible.length === 1 && visible[0]!.id === me ? t.common.onlyYou
       : [...visible].sort((a, b) => Number(b.id === me) - Number(a.id === me)).map((m) => who(circle, m.id)).join(', ');
 
   return (
     <main class="page">
       <header class="bar">
-        <button type="button" class="back" aria-label="Alle Gruppen" onClick={toList} />
+        <button type="button" class="back" aria-label={t.group.allGroups} onClick={toList} />
         <h1 class="hidden-text" tabIndex={-1}>{group.name}</h1>
-        <button type="button" class="group-title" aria-label={`${group.name}, Gruppe ansehen`} onClick={() => go({ name: 'info' })}><b>{group.name}</b><span class="sub">{names}</span></button>
-        {!alone && <Action class="quiet" run={() => shareLink(session.key, group.name)}>Einladen</Action>}
+        <button type="button" class="group-title" aria-label={t.group.open(group.name)} onClick={() => go({ name: 'info' })}><b>{group.name}</b><span class="sub">{names}</span></button>
+        {!alone && <Action class="quiet" run={() => shareLink(session.key, group.name)}>{t.group.invite}</Action>}
       </header>
 
       <div class="body" ref={body}>
         {alone ? <>
-          <section class="card stand" {...cardOf(session.key)}><p class="claim">Deine Gruppe steht. Schick den Link in euren Chat.</p><QrCode groupKey={session.key} class="big-qr" /></section>
-          <p class="hint">Der Link ist auch dein eigener Zugang. Im Chat findest du ihn wieder.</p>
-        </> : none ? <section class="card stand" {...cardOf(session.key)}><p class="claim">Noch nichts eingetragen</p><p>Wer etwas für die Gruppe bezahlt, trägt es hier ein.</p></section>
-          : <Stand session={session} saldo={saldo} />}
+          <section class="card balance" {...cardOf(session.key)}><p class="claim">{t.group.ready}</p><QrCode groupKey={session.key} class="big-qr" /></section>
+          <p class="hint">{t.group.linkIsAccess}</p>
+        </> : none ? <section class="card balance" {...cardOf(session.key)}><p class="claim">{t.group.empty}</p><p>{t.group.emptyHint}</p></section>
+          : <Balance session={session} balance={balance} />}
 
         {held.length > 0 && <ul>{held.map((p) => (
           <li key={p.id} class="line waiting">
-            <span class="what">{p.value.note || 'Ausgabe'}</span><span class="sub">{paidText(circle, p.value)}</span>
+            <span class="what">{p.value.note || t.common.expense}</span><span class="sub">{paidText(circle, p.value)}</span>
             {p.failed
-              ? <div class="wide"><p class="sub bad">Nicht gesendet. {explain(p.failed)}</p>
-                <div class="acts"><button type="button" class="quiet" onClick={() => session.retry(p.id)}>Noch einmal</button><button type="button" class="quiet" onClick={() => session.discard(p.id)}>Verwerfen</button></div></div>
-              : <span class="sub wide">{session.offline ? 'Wartet auf Internet' : 'Noch nicht gesendet, wird wiederholt'}</span>}
+              ? <div class="wide"><p class="sub bad">{t.group.notSent} {explain(p.failed)}</p>
+                <div class="acts"><button type="button" class="quiet" onClick={() => session.retry(p.id)}>{t.group.again}</button><button type="button" class="quiet" onClick={() => session.discard(p.id)}>{t.group.discard}</button></div></div>
+              : <span class="sub wide">{session.offline ? t.group.waitsForInternet : t.group.waitsForRetry}</span>}
           </li>
         ))}</ul>}
 
@@ -240,10 +232,10 @@ function Overview({ session, state, me }: GroupProps) {
             <li key={e.id} class={glow?.id === e.id ? 'fresh' : ''}>
               <button type="button" class="line" onClick={() => { if (e.rev > 0) go({ name: 'entry', id: e.id }); }}>
                 {e.type === 'payment' ? <span class="wide">{transferText(circle, e)}</span> : <>
-                  <span class="what">{e.note || 'Ausgabe'}</span>
+                  <span class="what">{e.note || t.common.expense}</span>
                   <span class="sub">{paidText(circle, e)}</span>
-                  {effect === null ? <span class="effect sub">ohne dich</span>
-                    : effect !== 0 && <span class={`effect sum ${effect > 0 ? 'plus' : 'minus'}`}><span class="hidden-text">Für dich </span>{signed(effect)}</span>}
+                  {effect === null ? <span class="effect sub">{t.group.withoutYou}</span>
+                    : effect !== 0 && <span class={`effect sum ${effect > 0 ? 'plus' : 'minus'}`}><span class="hidden-text">{t.group.forYou} </span>{signed(effect)}</span>}
                 </>}
               </button>
             </li>
@@ -252,8 +244,8 @@ function Overview({ session, state, me }: GroupProps) {
       </div>
 
       <Dock>
-        {alone && <Action run={() => shareLink(session.key, group.name)}>Link teilen</Action>}
-        <button type="button" class={alone ? 'quiet' : 'primary'} onClick={() => go({ name: 'entry', id: null })}>Ausgabe eintragen<Tick /></button>
+        {alone && <Action run={() => shareLink(session.key, group.name)}>{t.share.link}</Action>}
+        <button type="button" class={alone ? 'quiet' : 'primary'} onClick={() => go({ name: 'entry', id: null })}>{t.common.addExpense}<Tick /></button>
       </Dock>
     </main>
   );

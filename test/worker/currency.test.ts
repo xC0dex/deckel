@@ -6,7 +6,7 @@ import { call, makeGroup, payment, rows, stubFor } from './helpers';
 const original = { currency: 'DKK' as const, amount: 35000, rate: 7.4756 };
 afterEach(() => { vi.unstubAllGlobals(); });
 
-test('Originalbetrag und Kurs bleiben am Eintrag und lassen sich ändern', async () => {
+test('Original amount and rate stay with the entry and can be changed', async () => {
   const { put, edit, find } = await makeGroup();
   const id = newId();
   expect((await put(id, { cents: 4682, original })).status).toBe(200);
@@ -15,7 +15,7 @@ test('Originalbetrag und Kurs bleiben am Eintrag und lassen sich ändern', async
   expect(await find(id)).toMatchObject({ cents: 5000, original: null });
 });
 
-test('Gleicher Euro-Betrag, andere Währung: gespeichert, aber Haken bleiben', async () => {
+test('Same euro amount, different currency: saved, but ticks remain', async () => {
   const { put, edit, find, state } = await makeGroup();
   const id = newId();
   await put(id, { cents: 4682, original });
@@ -26,7 +26,7 @@ test('Gleicher Euro-Betrag, andere Währung: gespeichert, aber Haken bleiben', a
   expect(rows(await state()).filter((r) => r.paidBy)).toHaveLength(1);
 });
 
-test('Unpassendes wird abgelehnt', async () => {
+test('Mismatches are rejected', async () => {
   const { ids, put, state } = await makeGroup();
   for (const [cents, bad] of [
     [4683, original], [4682, { ...original, currency: 'EUR' }], [4682, { ...original, currency: 'XXX' }],
@@ -36,7 +36,7 @@ test('Unpassendes wird abgelehnt', async () => {
   expect((await put(newId(), { ...payment({ from: ids[0]!, to: ids[1]!, cents: 4682 }, group.planRev), original })).status).toBe(400);
 });
 
-test('Gruppe aus der Zeit vor den Währungen stellt sich beim Öffnen um und behält alles', async () => {
+test('A group from before currencies migrates on open and keeps everything', async () => {
   const { key, put, find } = await makeGroup();
   const old = newId();
   await put(old, { cents: 3000, note: 'Pizza' });
@@ -52,13 +52,13 @@ test('Gruppe aus der Zeit vor den Währungen stellt sich beim Öffnen um und beh
 
 const answer = (body: string, status = 200) => vi.stubGlobal('fetch', async () => new Response(body, { status }));
 
-test('Kurse der EZB lesen', async () => {
+test('Reads the ECB rates', async () => {
   answer("<Cube time='2026-12-23'><Cube currency='USD' rate='1.0678'/><Cube currency='DKK' rate='7.4756'/><Cube currency='SEK' rate='11.2235'/></Cube>");
   expect(await call(newKey(), 'GET', '/rates')).toMatchObject({ status: 200, data: { DKK: 7.4756, SEK: 11.2235 } });
   expect((await call(null, 'GET', '/rates')).status).toBe(401);
 });
 
-test('Ist die EZB gestört, kommt ein Fehler statt falscher Kurse', async () => {
+test('If the ECB is down, an error is returned instead of wrong rates', async () => {
   for (const [body, status] of [['', 503], ['<html>Wartung</html>', 200]] as const) {
     answer(body, status);
     expect((await call(newKey(), 'GET', '/rates')).status).toBe(500);

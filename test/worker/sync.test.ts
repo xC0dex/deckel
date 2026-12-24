@@ -7,9 +7,7 @@ import { LIMITS } from '../../src/shared/limits';
 import type { HistoryItem } from '../../src/shared/types';
 import { call, connect, makeGroup, stubFor } from './helpers';
 
-// ---------- Abgleich ----------
-
-test('Delta enthält alles nach dem eigenen Stand, auch Gelöschtes', async () => {
+test('A delta contains everything after the known revision, including deleted rows', async () => {
   const { key, put, edit, find } = await makeGroup();
   const [a, b] = [newId(), newId()];
   await put(a, {});
@@ -22,7 +20,7 @@ test('Delta enthält alles nach dem eigenen Stand, auch Gelöschtes', async () =
   expect((await call(key, 'GET', '/group?since=-1')).status).toBe(400);
 });
 
-test('Schreiben liefert den ganzen Rückstand mit', async () => {
+test('Writing returns everything that was missed', async () => {
   const { key, ids, put } = await makeGroup();
   await put(newId(), { note: 'von Anna' });
   const mine = newId();
@@ -32,7 +30,7 @@ test('Schreiben liefert den ganzen Rückstand mit', async () => {
   expect(data.entries.map((e) => e.note)).toEqual(['von Anna', 'von Ben']);
 });
 
-test('Live: erst der Rückstand, dann jede Änderung lückenlos', async () => {
+test('Live: first the backlog, then every change without gaps', async () => {
   const { key, put } = await makeGroup();
   const live = await connect(key);
   expect(live.response.status).toBe(101);
@@ -47,7 +45,7 @@ test('Live: erst der Rückstand, dann jede Änderung lückenlos', async () => {
   expect(live.messages[1]!.entries).toHaveLength(1);
 });
 
-test('Live: nicht ohne Schlüssel, nicht von fremden Seiten', async () => {
+test('Live: not without a key, not from other sites', async () => {
   const { key } = await makeGroup();
   expect((await connect('falsch')).response.status).toBe(401);
   expect((await connect(newKey())).response.status).toBe(404);
@@ -57,7 +55,7 @@ test('Live: nicht ohne Schlüssel, nicht von fremden Seiten', async () => {
   expect(foreign.status).toBe(401);
 });
 
-test('Live: Nur das Lebenszeichen ist erlaubt, alles andere trennt', async () => {
+test('Live: only the ping is allowed, anything else disconnects', async () => {
   const { key } = await makeGroup();
   const [good, bad] = [await connect(key), await connect(key)];
   good.socket!.send('ping');
@@ -66,7 +64,7 @@ test('Live: Nur das Lebenszeichen ist erlaubt, alles andere trennt', async () =>
   expect(good.closed()).toBeNull();
 });
 
-test('Live: begrenzte Zahl an Verbindungen je Gruppe', async () => {
+test('Live: limited number of connections per group', async () => {
   const { key } = await makeGroup();
   const open = await Promise.all(Array.from({ length: LIMITS.sockets }, () => connect(key)));
   expect(open.every((c) => c.response.status === 101)).toBe(true);
@@ -76,14 +74,14 @@ test('Live: begrenzte Zahl an Verbindungen je Gruppe', async () => {
   await vi.waitFor(async () => expect((await connect(key)).response.status).toBe(101));
 });
 
-test('Live: Löschen der Gruppe trennt alle', async () => {
+test('Live: deleting the group disconnects everyone', async () => {
   const { key, ids } = await makeGroup();
   const live = await connect(key);
   await call(key, 'PATCH', '/group', { actor: ids[0], deleted: true });
   await vi.waitFor(() => expect(live.closed()).toEqual({ code: 4000, reason: 'deleted' }));
 });
 
-test('Verlauf: wer hat was gemacht, höchstens 500 Zeilen', async () => {
+test('History: who did what, at most 500 rows', async () => {
   const { key, ids, put } = await makeGroup();
   const id = newId();
   await put(id, { actor: ids[1]! });

@@ -1,4 +1,3 @@
-/** Aufteilung und Abrechnung. Läuft unverändert im Browser und auf dem Server. */
 import type { Entry, Member } from '../shared/types';
 
 type Shared = Pick<Entry, 'payer' | 'participants' | 'cents'>;
@@ -10,11 +9,9 @@ export interface Transfer {
   cents: number;
 }
 export interface PlanRow extends Transfer {
-  /** ID der Zahlung, falls abgehakt. */
   paidBy: string | null;
 }
 
-/** Gleichmäßig teilen. Restcents trägt, wer bezahlt hat, sonst die Ersten der Liste. */
 export function split({ payer, participants, cents }: Shared): Map<string, number> {
   const base = Math.floor(cents / participants.length);
   const rest = cents - base * participants.length;
@@ -24,12 +21,11 @@ export function split({ payer, participants, cents }: Shared): Map<string, numbe
   return shares;
 }
 
-/** Saldo je Person: positiv bekommt Geld, negativ schuldet Geld. Die Summe ist immer 0. */
 export function balances(members: Pick<Member, 'id'>[], entries: (Shared & Pick<Entry, 'deleted'>)[]): Map<string, number> {
   const result = new Map(members.map((m) => [m.id, 0]));
   const add = (id: string, cents: number) => {
     const before = result.get(id);
-    if (before === undefined) throw new Error('Eintrag mit unbekannter Person');
+    if (before === undefined) throw new Error('Entry with an unknown person');
     result.set(id, before + cents);
   };
   for (const entry of entries) {
@@ -45,19 +41,14 @@ interface Open {
   cents: number;
 }
 
-/**
- * Zerlegt offene Salden in möglichst viele Gruppen, die in sich aufgehen.
- * Eine Gruppe mit k Personen braucht k - 1 Zahlungen, also gilt:
- * mehr Gruppen = weniger Zahlungen. Das Ergebnis ist minimal.
- */
 function settlingGroups(open: Open[]): Open[][] {
   const n = open.length;
   if (n === 0) return [];
-  if (n > 16) return [open]; // Zu viele Kombinationen, dann reicht höchstens n - 1.
+  if (n > 16) return [open];
   const size = 1 << n;
   const sum = new Float64Array(size);
-  const count = new Uint8Array(size); // meiste aufgehende Gruppen in dieser Teilmenge
-  const last = new Uint8Array(size); // zuletzt hinzugefügte Person auf dem besten Weg
+  const count = new Uint8Array(size);
+  const last = new Uint8Array(size);
   for (let mask = 1; mask < size; mask++) {
     const low = 31 - Math.clz32(mask & -mask);
     sum[mask] = sum[mask & (mask - 1)]! + open[low]!.cents;
@@ -79,9 +70,8 @@ function settlingGroups(open: Open[]): Open[][] {
   return result;
 }
 
-/** Die Zahlungen, die alle Salden auf 0 bringen. Jedes Paar kommt höchstens einmal vor. */
-export function transfers(saldo: Map<string, number>): Transfer[] {
-  const open = [...saldo].map(([id, cents]) => ({ id, cents })).filter((o) => o.cents !== 0);
+export function transfers(balance: Map<string, number>): Transfer[] {
+  const open = [...balance].map(([id, cents]) => ({ id, cents })).filter((o) => o.cents !== 0);
   const result: Transfer[] = [];
   for (const group of settlingGroups(open)) {
     for (;;) {
@@ -97,10 +87,6 @@ export function transfers(saldo: Map<string, number>): Transfer[] {
   return result.sort((a, b) => b.cents - a.cents);
 }
 
-/**
- * Der Plan "wer überweist wem". Zahlungen mit dem aktuellen planRev sind Haken an ihrer
- * Zeile und ändern den Plan nicht. Alles andere ist eingerechnet.
- */
 export function plan(members: Pick<Member, 'id'>[], entries: (Counted & Pick<Entry, 'id'>)[], planRev: number): PlanRow[] {
   const isTick = (e: Counted) => e.type === 'payment' && e.planRev === planRev;
   const rows = transfers(balances(members, entries.filter((e) => !isTick(e))));
@@ -118,7 +104,6 @@ export interface PersonTotal {
   open: number;
 }
 
-/** Je Person: ausgelegt, eigener Anteil und offener Saldo nach allen Zahlungen. */
 export function totals(members: Pick<Member, 'id'>[], entries: Counted[]): PersonTotal[] {
   const open = balances(members, entries);
   const rows = new Map(members.map((m) => [m.id, { id: m.id, paid: 0, share: 0, open: open.get(m.id)! }]));

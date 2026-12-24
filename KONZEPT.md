@@ -46,6 +46,7 @@ Gestaltung, Texte und alle Zustände stehen in [DESIGN.md](DESIGN.md).
 - Offline lesen und neue Ausgaben eintragen
 - Export als Datei, Abrechnung als Text teilen
 - Installierbar auf dem Home-Bildschirm
+- Deutsch und Englisch
 
 **Bewusst nicht in Version 1:** ungleiche Anteile, Abrechnen in anderer Währung als Euro, Fotos von Belegen, Push-Nachrichten, Teilzahlungen, App Store, Übernahme alter Daten aus `quitt`.
 
@@ -210,13 +211,19 @@ Daraus folgt:
 - **Abruf:** Das Gerät fragt höchstens einmal am Tag, und erst beim Öffnen von „Eintragen“. Der Worker holt die Kurse bei der EZB. Dorthin gehen keine Daten der Gruppe.
 - Am Wochenende und an Feiertagen gilt der letzte Kurs, ohne Netz der zuletzt geladene. Gibt es noch gar keinen, geht nur Euro.
 - Die Bank rechnet oft etwas anders ab. Wer es genau will, trägt den abgebuchten Euro-Betrag ein.
-- **Weitere Währung:** eine Zeile in `src/shared/currency.ts`.
+- **Weitere Währung:** ein Kürzel in `src/shared/currency.ts` und der Name in beiden Dateien unter `src/app/texts/`. Voraussetzung: Die EZB führt sie, und sie hat zwei Nachkommastellen.
 
 ### Rechenregeln
 
 - Nur ganze Cent, nie Kommazahlen.
 - Restcents trägt, wer bezahlt hat, wenn die Person mit dabei ist. Sonst die Ersten in der Reihenfolge der Gruppe.
 - Bis 16 Personen mit offenem Saldo ist die Zahl der Überweisungen minimal. Darüber sind es höchstens n − 1.
+
+### Sprachen
+
+- Es gilt die erste Sprache des Geräts, die Deutsch oder Englisch ist, sonst Englisch. Auf der Startseite lässt sie sich umschalten, das Gerät merkt sich die Wahl.
+- Kein Framework: `src/app/texts/de.ts` gibt die Form vor, `en.ts` muss ihr entsprechen. Fehlt ein Text, scheitert die Typprüfung. Sätze sind Funktionen, weil sich die Grammatik unterscheidet.
+- Beträge und Daten folgen der Sprache: `1.234,50 €` oder `€1,234.50`.
 
 ## 9. Home-Bildschirm
 
@@ -260,10 +267,11 @@ Eine eigene Domain kostet extra, ist aber optional.
 
 ```text
 deckel
-├─ src/core/      Beträge, Aufteilung, Abrechnung (ohne DOM, ohne Cloudflare)
+├─ src/core/      Aufteilung und Abrechnung (ohne DOM, ohne Cloudflare)
 ├─ src/shared/    Typen und Prüfregeln für App und Server
 ├─ src/worker/    index.ts (Routen), group.ts (Durable Object)
 ├─ src/app/       Oberfläche, Abgleich, lokaler Speicher, Service Worker
+│  └─ texts/      alle Texte auf Deutsch und Englisch
 ├─ public/        Icons, Manifeste, _headers
 ├─ test/          core, worker
 └─ wrangler.jsonc

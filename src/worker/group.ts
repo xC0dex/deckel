@@ -1,4 +1,3 @@
-/** Eine Gruppe mit eigener Datenbank. Alle Änderungen laufen hier nacheinander durch. */
 import { DurableObject } from 'cloudflare:workers';
 import { plan } from '../core/settle';
 import type { Original } from '../shared/currency';
@@ -50,7 +49,7 @@ CREATE TABLE history (
 );`;
 
 const SCHEMA_VERSION = 2;
-/** Schritte für bestehende Gruppen: Der erste führt von Version 1 zu 2. Diese Liste wächst nur. */
+// Version 2 stores the original amount of expenses in a foreign currency.
 const MIGRATIONS = ['ALTER TABLE entries ADD COLUMN original TEXT'];
 
 type Info = {
@@ -74,7 +73,6 @@ export class Group extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    // Lebenszeichen beantwortet die Laufzeit selbst, ohne die Gruppe zu wecken.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
@@ -94,8 +92,6 @@ export class Group extends DurableObject<Env> {
     const route = `${request.method} ${resource}${id === undefined ? '' : '/:id'}`;
     if (rest.length > 0 || (id !== undefined && !isId(id))) return fail(404, 'not_found');
 
-    // Erst den Inhalt lesen, dann den Stand. Ab hier wartet nichts mehr, also kann keine andere
-    // Anfrage zwischen Prüfen und Schreiben rutschen.
     const body: unknown = request.method === 'GET' ? null : await request.json();
     if (route === 'POST group') return this.create(parseCreateGroup(body));
 
@@ -124,9 +120,6 @@ export class Group extends DurableObject<Env> {
     }
   }
 
-  // ---------- Lesen ----------
-
-  /** null, wenn es die Gruppe nicht gibt. Legt dabei nichts an. */
   private info(): Info | null {
     const exists = this.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'group_info'").toArray();
     if (exists.length === 0) return null;
@@ -155,7 +148,6 @@ export class Group extends DurableObject<Env> {
     return row ? toEntry(row) : null;
   }
 
-  /** Alle Änderungen nach since. Kennt das Gerät einen Stand, den es hier nicht gibt, bekommt es alles. */
   private delta(since: number): Delta {
     const info = this.info()!;
     const from = since > info.rev ? 0 : since;
@@ -174,9 +166,6 @@ export class Group extends DurableObject<Env> {
     ).toArray();
   }
 
-  // ---------- Ändern ----------
-
-  /** Führt eine Änderung mit dem nächsten rev aus, ganz oder gar nicht, und meldet sie allen Geräten. */
   private commit(info: Info, actor: string | null, action: Action, target: string | null, edit: (rev: number) => void) {
     const rev = info.rev + 1;
     this.ctx.storage.transactionSync(() => {
@@ -190,7 +179,6 @@ export class Group extends DurableObject<Env> {
 
   private async create(input: ReturnType<typeof parseCreateGroup>): Promise<Response> {
     const existing = this.info();
-    // Wiederholung nach Netzabbruch: Die Gruppe steht schon, also nur den Stand liefern.
     if (existing) {
       return existing.deleted_at === null ? Response.json(this.delta(0))
         : fail(410, 'deleted', { name: existing.name, until: existing.deleted_at + TIMES.restore });
@@ -238,7 +226,6 @@ export class Group extends DurableObject<Env> {
   private putMember(info: Info, id: string, input: ReturnType<typeof parsePutMember>, since: number): Response {
     const members = this.members();
     const existing = members.find((m) => m.id === id);
-    // Wer neu dazukommt, trägt sich selbst ein und ist deshalb noch unbekannt.
     if (input.actor !== id) this.checkActor(input.actor);
 
     if (existing) {
@@ -266,13 +253,12 @@ export class Group extends DurableObject<Env> {
     const members = this.members();
     const position = new Map(members.map((m) => [m.id, m.position]));
     if (![values.payer, ...values.participants].every((p) => position.has(p))) throw new InvalidInput();
-    // Feste Reihenfolge, denn sie entscheidet, wer Restcents trägt.
     values.participants.sort((a, b) => position.get(a)! - position.get(b)!);
 
     const existing = this.entry(id);
     const done = () => Response.json(this.delta(since));
     if (existing) {
-      if (base === 0) return done(); // Wiederholung eines neuen Eintrags
+      if (base === 0) return done();
       if (existing.type !== values.type) throw new InvalidInput();
       if (sameEntry(existing, values)) return done();
       if (existing.rev !== base) return fail(409, 'stale');
@@ -285,7 +271,6 @@ export class Group extends DurableObject<Env> {
 
     let newPlan: boolean;
     if (values.type === 'payment') {
-      // An einer Zahlung ändert sich nur, ob sie gilt.
       if (existing && !sameEntry(existing, { ...values, deleted: existing.deleted })) throw new InvalidInput();
       const current = values.planRev === info.plan_rev;
       if (!existing && !current) return fail(409, 'plan_changed');
@@ -293,13 +278,11 @@ export class Group extends DurableObject<Env> {
         const row = plan(members, this.entries(), info.plan_rev)
           .find((r) => r.from === values.payer && r.to === values.participants[0] && r.cents === values.cents);
         if (!row) return fail(409, 'plan_changed');
-        if (row.paidBy !== null) return done(); // Jemand war schneller.
+        if (row.paidBy !== null) return done();
       }
-      // In einem alten Plan kann dieselbe Zeile inzwischen anders abgehakt sein. Beide zusammen wären eine zu viel.
       if (!values.deleted && this.hasOtherPayment(id, values)) return fail(409, 'already_paid');
       newPlan = !current;
     } else {
-      // Nur die Notiz zu ändern, rechnet nichts neu. Die Haken bleiben stehen.
       newPlan = !existing || existing.deleted !== values.deleted || !sameMoney(existing, values);
     }
 
@@ -330,11 +313,8 @@ export class Group extends DurableObject<Env> {
     if (actor !== null && this.sql.exec('SELECT 1 FROM members WHERE id = ?', actor).toArray().length === 0) throw new InvalidInput();
   }
 
-  // ---------- Live ----------
-
   private openLive(request: Request, since: number): Response {
     if (request.headers.get('Upgrade') !== 'websocket') return fail(400, 'invalid');
-    // Jede Änderung geht an alle Verbindungen. Ohne Live-Verbindung fragt die App von selbst nach.
     if (this.ctx.getWebSockets().length >= LIMITS.sockets) return fail(429, 'rate_limited');
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
@@ -346,9 +326,7 @@ export class Group extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.send(message);
-      } catch {
-        // Verbindung ist gerade abgerissen. Das Gerät holt den Rückstand beim Neuverbinden.
-      }
+      } catch {}
     }
   }
 
@@ -356,29 +334,17 @@ export class Group extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets()) socket.close(4000, reason);
   }
 
-  /**
-   * Geändert wird nur über HTTP, und das Lebenszeichen beantwortet die Laufzeit. Wer hier etwas anderes
-   * schickt, fliegt raus: Sonst ließe sich an den Limits vorbei das Tageskontingent aufbrauchen.
-   */
   override webSocketMessage(socket: WebSocket) {
     if (socket.readyState === WebSocket.OPEN) return socket.close(1008, 'unexpected');
-    // Schließen ist nur eine Bitte. Wer trotzdem weitersendet, lässt sich nur so trennen.
-    // Das trifft kurz auch die anderen Geräte der Gruppe, die verbinden sich von selbst neu.
-    this.ctx.abort('Live-Verbindung missbraucht');
+    this.ctx.abort('Live connection abused');
   }
 
   override webSocketClose(socket: WebSocket, code: number) {
     try {
-      // 1005 und 1006 sind reine Meldecodes und dürfen nicht gesendet werden.
       socket.close(code === 1005 || code === 1006 ? 1000 : code);
-    } catch {
-      // Schon geschlossen.
-    }
+    } catch {}
   }
 
-  // ---------- Aufräumen ----------
-
-  /** Merkt sich höchstens einmal am Tag, dass die Gruppe benutzt wird. */
   private seen(info: Info) {
     const now = Date.now();
     if (now - info.last_seen_at > TIMES.day) this.sql.exec('UPDATE group_info SET last_seen_at = ?', now);

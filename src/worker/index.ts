@@ -1,4 +1,3 @@
-/** Eingang: prüft Schlüssel, Größe und Limits und reicht an das Durable Object der Gruppe weiter. */
 import { isKey } from '../shared/key';
 import { API, LIMITS, PROTOCOL } from '../shared/limits';
 import { fetchRates } from './rates';
@@ -11,8 +10,7 @@ export default {
     try {
       return secure(await handle(request, env));
     } catch (error) {
-      // Nur der Fehler selbst. Schlüssel und Inhalte gehören nicht ins Log.
-      console.error('Unerwarteter Fehler', error instanceof Error ? error.message : 'unbekannt');
+      console.error('Unexpected error', error instanceof Error ? error.message : 'unknown');
       return secure(fail(500, 'internal'));
     }
   },
@@ -27,14 +25,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (!(await env.LIMIT_IP.limit({ key: ip })).success) return fail(429, 'rate_limited');
 
   const live = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
-  // Browser senden bei WebSockets immer Origin. Fremde Seiten haben hier nichts verloren.
   const origin = request.headers.get('Origin');
   if (live && origin !== null && origin !== url.origin) return fail(401, 'unauthorized');
 
   const key = live ? keyFromProtocol(request) : keyFromHeader(request);
   if (key === null) return fail(401, 'unauthorized');
   const path = url.pathname.slice(API.length);
-  // Für alle Gruppen gleich, also ohne Umweg über eine.
   if (path === '/rates' && request.method === 'GET') return Response.json(await fetchRates());
 
   const name = await sha256(key);
@@ -49,7 +45,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   const groups = env.JURISDICTION ? env.GROUPS.jurisdiction(env.JURISDICTION as DurableObjectJurisdiction) : env.GROUPS;
-  // Der Schlüssel wird hier entfernt. Die Gruppe selbst bekommt ihn nie zu sehen.
   const headers = new Headers(live ? { Upgrade: 'websocket' } : {});
   return groups.get(groups.idFromName(name)).fetch(new Request(`https://group${path}${url.search}`, {
     method: request.method, headers, body,
@@ -66,7 +61,6 @@ function keyFromProtocol(request: Request): string | null {
   return protocol === PROTOCOL && isKey(key) ? key : null;
 }
 
-/** IPv6-Anschlüsse haben sehr viele Adressen. Dort zählt der ganze Anschluss (/64). */
 export function clientNetwork(ip: string): string {
   if (!ip.includes(':')) return ip;
   const [head = '', tail] = ip.split('::');
@@ -81,7 +75,6 @@ async function sha256(text: string): Promise<string> {
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Liest höchstens das erlaubte Maß, egal was Content-Length behauptet. Zu groß -> null. */
 async function readBody(request: Request): Promise<string | null> {
   if (!request.body) return '';
   const chunks: Uint8Array[] = [];

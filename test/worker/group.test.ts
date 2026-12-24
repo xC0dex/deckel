@@ -6,15 +6,13 @@ import { newId, newKey } from '../../src/shared/key';
 import { LIMITS, TIMES } from '../../src/shared/limits';
 import { call, makeGroup, stubFor } from './helpers';
 
-// ---------- Zugang ----------
-
-test('Ohne oder mit falschem Schlüssel kommt niemand hinein', async () => {
+test('Nobody gets in without a key or with a wrong one', async () => {
   expect((await call(null, 'GET', '/group')).status).toBe(401);
   expect((await call('zu-kurz', 'GET', '/group')).status).toBe(401);
   expect(await call(newKey(), 'GET', '/group')).toMatchObject({ status: 404, data: { error: 'not_found' } });
 });
 
-test('Ein unbekannter Schlüssel legt nichts an', async () => {
+test('An unknown key creates nothing', async () => {
   const key = newKey();
   await call(key, 'GET', '/group');
   await call(key, 'PATCH', '/group', { actor: null, name: 'x' });
@@ -24,7 +22,7 @@ test('Ein unbekannter Schlüssel legt nichts an', async () => {
   });
 });
 
-test('Der Schlüssel wird nicht gespeichert', async () => {
+test('The key is not stored', async () => {
   const { key } = await makeGroup();
   await runInDurableObject(await stubFor(key), (_, state) => {
     for (const table of ['group_info', 'members', 'entries', 'history']) {
@@ -33,7 +31,7 @@ test('Der Schlüssel wird nicht gespeichert', async () => {
   });
 });
 
-test('Antworten werden nie zwischengespeichert', async () => {
+test('Responses are never cached', async () => {
   const { key } = await makeGroup();
   const { headers } = await call(key, 'GET', '/group');
   expect(headers.get('Cache-Control')).toBe('no-store');
@@ -42,7 +40,7 @@ test('Antworten werden nie zwischengespeichert', async () => {
   expect((await call(key, 'DELETE', '/group')).status).toBe(405);
 });
 
-test('Limits greifen und zählen IPv6-Anschlüsse als Ganzes', async () => {
+test('Limits apply and count an IPv6 network as a whole', async () => {
   const blocked = { limit: async () => ({ success: false }) };
   const request = () => new Request('https://deckel.test/api/v1/group', { method: 'POST', body: '{}', headers: { Authorization: `Bearer ${newKey()}` } });
   for (const name of ['LIMIT_IP', 'LIMIT_CREATE', 'LIMIT_GROUP']) {
@@ -53,26 +51,24 @@ test('Limits greifen und zählen IPv6-Anschlüsse als Ganzes', async () => {
   expect(clientNetwork('2001:db8::1')).toBe('2001:db8:0:0');
 });
 
-// ---------- Gruppe ----------
-
-test('Anlegen, auch doppelt gesendet, ergibt genau eine Gruppe', async () => {
+test('Creating, even when sent twice, yields exactly one group', async () => {
   const key = newKey();
   const body = { name: ' Silvester ', members: [{ id: newId(), name: 'Anna' }] };
   expect(await call(key, 'POST', '/group', body)).toMatchObject({ status: 201, data: { rev: 1, group: { name: 'Silvester' } } });
   expect(await call(key, 'POST', '/group', { ...body, name: 'Anders' })).toMatchObject({ status: 200, data: { rev: 1, group: { name: 'Silvester' } } });
 });
 
-test('Gruppe umbenennen', async () => {
+test('Rename a group', async () => {
   const { key, ids, state } = await makeGroup();
   expect((await call(key, 'PATCH', '/group', { actor: ids[0], name: 'Neujahr' })).status).toBe(200);
   expect((await state()).group.name).toBe('Neujahr');
-  expect((await call(key, 'PATCH', '/group', { actor: newId(), name: 'Fremd' })).status).toBe(400);
+  expect((await call(key, 'PATCH', '/group', { actor: newId(), name: 'Stranger' })).status).toBe(400);
 });
 
-test('Ungültige Eingaben werden abgelehnt', async () => {
+test('Invalid input is rejected', async () => {
   const { key, ids, put } = await makeGroup();
   const anna = { id: newId(), name: 'Anna' };
-  for (const bad of [{}, { name: '', members: [anna] }, { name: 'x', members: [] }, { name: 'x', members: [anna, { ...anna, id: newId() }] }, 'kein json', { name: 'x', members: [anna], extra: 1 }]) {
+  for (const bad of [{}, { name: '', members: [anna] }, { name: 'x', members: [] }, { name: 'x', members: [anna, { ...anna, id: newId() }] }, 'not json', { name: 'x', members: [anna], extra: 1 }]) {
     expect((await call(newKey(), 'POST', '/group', bad)).status, JSON.stringify(bad)).toBe(400);
   }
   for (const bad of [{ cents: 0 }, { cents: 1.5 }, { cents: LIMITS.cents + 1 }, { payer: newId() }, { participants: [] }, { participants: [ids[0]!, ids[0]!] },
@@ -83,7 +79,7 @@ test('Ungültige Eingaben werden abgelehnt', async () => {
   expect((await call(key, 'POST', '/group', 'x'.repeat(LIMITS.bodyBytes + 1))).status).toBe(413);
 });
 
-test('Gelöschte Gruppe: 410 mit Name, dann wiederherstellen', async () => {
+test('Deleted group: 410 with name, then restore', async () => {
   const { key, ids, put } = await makeGroup();
   await put(newId(), {});
   expect((await call(key, 'PATCH', '/group', { actor: ids[0], deleted: true })).status).toBe(204);
@@ -98,7 +94,7 @@ test('Gelöschte Gruppe: 410 mit Name, dann wiederherstellen', async () => {
   expect(back.data.entries).toHaveLength(1);
 });
 
-test('Fristen: gelöscht nach 30 Tagen, ungenutzt nach 12 Monaten, vorher nicht', async () => {
+test('Deadlines: deleted after 30 days, unused after 12 months, not earlier', async () => {
   for (const [column, wait] of [['deleted_at', TIMES.restore], ['last_seen_at', TIMES.unused]] as const) {
     const { key } = await makeGroup();
     const stub = await stubFor(key);
@@ -109,7 +105,6 @@ test('Fristen: gelöscht nach 30 Tagen, ungenutzt nach 12 Monaten, vorher nicht'
     await age(wait - TIMES.day);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect((await call(key, 'GET', '/group')).status).not.toBe(404);
-    // Der Wecker hat sich selbst neu gestellt.
     await runInDurableObject(stub, async (_, state) => expect(await state.storage.getAlarm()).toBeGreaterThan(Date.now()));
 
     await age(wait + 1000);
@@ -119,7 +114,7 @@ test('Fristen: gelöscht nach 30 Tagen, ungenutzt nach 12 Monaten, vorher nicht'
   }
 });
 
-test('Öffnen verlängert die Frist', async () => {
+test('Opening extends the deadline', async () => {
   const { key, state } = await makeGroup();
   const stub = await stubFor(key);
   await runInDurableObject(stub, (_, s) => { s.storage.sql.exec('UPDATE group_info SET last_seen_at = 5'); });
@@ -129,7 +124,7 @@ test('Öffnen verlängert die Frist', async () => {
   });
 });
 
-test('Texte: keine Zeilenumbrüche, keine unsichtbaren Namen', async () => {
+test('Texts: no line breaks, no invisible names', async () => {
   const { key, ids, put, find } = await makeGroup();
   expect((await call(key, 'PATCH', '/group', { actor: ids[0], name: '\u200b' })).status).toBe(400);
   expect((await call(key, 'PATCH', '/group', { actor: ids[0], name: 'A\u2028B\u2029C' })).data.group.name).toBe('A B C');
@@ -138,16 +133,14 @@ test('Texte: keine Zeilenumbrüche, keine unsichtbaren Namen', async () => {
   expect((await find(id)).note).toBe('Pizza Ben');
 });
 
-// ---------- Personen ----------
-
-test('Beitreten, umbenennen, ausblenden', async () => {
+test('Join, rename, hide', async () => {
   const { key, members, state } = await makeGroup(2);
   const id = newId();
   const put = (body: object) => call(key, 'PUT', `/members/${id}`, { actor: id, base: 0, name: 'Cem', hidden: false, ...body });
   expect(await put({ name: 'person 0' })).toMatchObject({ status: 409, data: { error: 'name_taken' } });
   expect((await put({})).status).toBe(200);
-  expect((await put({})).data.rev).toBe(2); // doppelt gesendet
-  expect((await put({ name: 'Dora' })).status).toBe(409); // andere Person mit derselben ID
+  expect((await put({})).data.rev).toBe(2);
+  expect((await put({ name: 'Dora' })).status).toBe(409);
   const cem = (await state()).members.find((m) => m.id === id)!;
   expect(cem).toMatchObject({ name: 'Cem', position: 2 });
   expect(await put({ name: 'Cemal', base: 1 })).toMatchObject({ status: 409, data: { error: 'stale' } });
@@ -155,7 +148,7 @@ test('Beitreten, umbenennen, ausblenden', async () => {
   expect((await state()).members.map((m) => [m.name, m.hidden])).toEqual([[members[0]!.name, false], [members[1]!.name, false], ['Cemal', true]]);
 });
 
-test('Namen, die gleich aussehen, gelten als gleich', async () => {
+test('Names that look the same count as the same', async () => {
   const { key } = await makeGroup(1);
   const join = (name: string) => { const id = newId(); return call(key, 'PUT', `/members/${id}`, { actor: id, base: 0, name, hidden: false }); };
   expect((await join('J\u00f6rg')).status).toBe(200);
@@ -165,7 +158,7 @@ test('Namen, die gleich aussehen, gelten als gleich', async () => {
   expect((await join(family)).data.members.at(-1)!.name).toBe(family);
 });
 
-test('Höchstens 50 Personen, auch wenn zwei gleichzeitig beitreten', async () => {
+test('At most 50 people, even when two join at once', async () => {
   const { key } = await makeGroup(49);
   const join = (name: string) => { const id = newId(); return call(key, 'PUT', `/members/${id}`, { actor: id, base: 0, name, hidden: false }); };
   const results = await Promise.all([join('X'), join('Y')]);

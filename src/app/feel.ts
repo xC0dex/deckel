@@ -1,13 +1,9 @@
-/** Wie sich die App anfühlt: Jeder Tipp ist sofort zu sehen und, wo das Gerät es kann, zu spüren. */
 import { useEffect, useState } from 'preact/hooks';
 import { calm, settling } from './motion';
 
-/** So lange bleibt ein Tipp mindestens sichtbar. Schnelle Tipps wären sonst vorbei, bevor man sie sieht. */
 const VISIBLE = 120;
-/** In Listen beginnt mit dem Berühren oft ein Wischen. Dort leuchtet eine Zeile erst kurz danach auf. */
 const SCROLLABLE = '.line, .row, .groups .card';
 
-/** Markiert gedrückte Knöpfe mit data-down. Safari zeigt :active auf dem iPhone nicht verlässlich. */
 export function showPresses() {
   const presses = new Map<number, { button: HTMLElement; at: number; timer: ReturnType<typeof setTimeout> | undefined }>();
   const show = (button: HTMLElement) => { button.dataset.down = ''; };
@@ -27,7 +23,6 @@ export function showPresses() {
     presses.set(event.pointerId, { button, at: performance.now(), timer: wait ? setTimeout(() => show(button), 70) : undefined });
     if (wait) return;
     show(button);
-    // Android. Das iPhone kennt diesen Befehl nicht, dort hilft <Tick />.
     if (event.pointerType === 'touch') navigator.vibrate?.(8);
   });
   addEventListener('pointerup', (event) => end(event.pointerId, true));
@@ -36,7 +31,6 @@ export function showPresses() {
 
 const shownBefore = new Map<string, number>();
 
-/** Zählt vom zuletzt gezeigten Betrag zum neuen. So sieht man, was die eigene Eingabe bewirkt hat. */
 export function useRoll(key: string, value: number): number {
   const [shown, setShown] = useState(() => shownBefore.get(key) ?? value);
   useEffect(() => {

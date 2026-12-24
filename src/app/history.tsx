@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Entry, HistoryItem } from '../shared/types';
 import { explain, request, type Failure } from './api';
 import type { GroupProps } from './group';
+import { t } from './i18n';
 import { say } from './notice';
 import { Action, Page } from './ui';
 import { byDay, historyText, timeOf } from './words';
@@ -22,23 +23,21 @@ export function HistoryPage({ session, state, me }: GroupProps) {
   async function restore(entry: Entry) {
     const result = await session.put(me, entry, { deleted: false });
     if (!result.ok) return say(explain(result.error));
-    // Ist dieselbe Überweisung inzwischen neu abgehakt, lässt der Server die alte Buchung zu Recht gelöscht.
     const still = session.snapshot?.entries.find((e) => e.id === entry.id)?.deleted;
-    say(still ? explain('already_paid') : 'Wiederhergestellt');
+    say(still ? explain('already_paid') : t.common.restored);
   }
 
   return (
-    <Page title="Verlauf">
+    <Page title={t.info.history}>
       {error && <p class="claim">{explain(error)}</p>}
       {byDay(items).map(({ day, items: some }) => <div key={day}><h2 class="day">{day}</h2><ul>{some.map((item) => {
         const entry = state.entries.find((e) => e.id === item.target);
-        // Nur an der Löschung selbst anbieten, nicht an jeder früheren Zeile desselben Eintrags.
         const restorable = item.action === 'entry_deleted' && entry?.deleted && entry.rev === item.rev;
         return (
           <li key={item.rev} class="line">
             <span>{historyText({ members: state.members, me }, item, entry)}</span>
             <span class="sub">{timeOf(item.at)}</span>
-            {restorable && <span class="effect"><Action class="text" run={() => restore(entry)}>Wiederherstellen</Action></span>}
+            {restorable && <span class="effect"><Action class="text" run={() => restore(entry)}>{t.common.restore}</Action></span>}
           </li>
         );
       })}</ul></div>)}

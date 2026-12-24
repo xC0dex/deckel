@@ -5,22 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Deckel, neuer Entwurf</title>
 <style>
-/* ==================== style.css: ab hier übernehmen ==================== */
-/* ---------- Farben und Maße ---------- */
 :root {
   color-scheme: light dark;
   --ground: light-dark(#fff, #000);
-  --fill: light-dark(#eff2f0, #1b211e);    /* ruhige Knöpfe, Auswahl, Karte ohne Farbe */
-  --press: light-dark(#e0e6e2, #2c3530);   /* gedrückt, Trennlinien */
-  --ink: light-dark(#13201a, #fff);        /* Schrift und Hauptknopf */
-  --soft: light-dark(#5a6760, #a3b0a9);    /* Nebentext */
-  --edge: light-dark(#7d8983, #74817a);    /* Rand von Feldern und leeren Kreisen */
-  /* Farbe heißt Geld: Grün kommt zu dir, Orange kostet dich. */
+  --fill: light-dark(#eff2f0, #1b211e);
+  --press: light-dark(#e0e6e2, #2c3530);
+  --ink: light-dark(#13201a, #fff);
+  --soft: light-dark(#5a6760, #a3b0a9);
+  --edge: light-dark(#7d8983, #74817a);
   --get: light-dark(#c9f0d8, #0c4a2f);
   --get-ink: light-dark(#0b6b40, #6fdda3);
   --owe: light-dark(#ffdccb, #7a2f10);
   --owe-ink: light-dark(#a8360b, #ffa27c);
-  --veil: light-dark(#ffffffb3, #ffffff2b); /* Knopf auf einer Farbfläche */
+  --veil: light-dark(#ffffffb3, #ffffff2b);
   --side: 16px;
   --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.8 14.5 4.7 10.4l1.5-1.5 2.6 2.6 5-5 1.5 1.5Z'/%3E%3C/svg%3E");
   font: 400 17px/1.35 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
@@ -36,7 +33,6 @@ h1:focus { outline: 0; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ---------- Seite ---------- */
 .page { max-width: 520px; min-height: 100dvh; margin: auto; display: flex; flex-direction: column;
   padding: calc(env(safe-area-inset-top) + 4px) max(var(--side), env(safe-area-inset-right)) 0 max(var(--side), env(safe-area-inset-left)); }
 .body { flex: 1; padding-bottom: 28px; }
@@ -50,7 +46,6 @@ h1:focus { outline: 0; }
 .dock { position: sticky; bottom: 0; z-index: 1; display: grid; gap: 8px; padding: 10px 0 calc(max(env(safe-area-inset-bottom), 8px) + 6px); background: var(--ground); }
 .dock:empty { display: none; }
 
-/* ---------- Schrift ---------- */
 h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
 .lead { margin: 10px 0 22px; font-size: 32px; line-height: 1.12; font-weight: 650; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .claim { margin: 8px 0 20px; font-size: 20px; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -61,7 +56,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .minus { color: var(--owe-ink); }
 .sum { font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ---------- Pille = tut etwas ---------- */
 .primary, .quiet { border-radius: 99px; font-weight: 600; text-align: center; transition: background-color .12s, scale .12s; }
 .primary { min-height: 54px; padding: 0 20px; background: var(--ink); color: var(--ground); }
 .quiet { min-height: 44px; padding: 0 18px; background: var(--fill); }
@@ -74,7 +68,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 :is(.text, .line, .back, .row):active { opacity: .55; }
 :is(.primary, .quiet):disabled { background: var(--fill); color: var(--soft); scale: none; cursor: default; }
 
-/* ---------- Kasten mit Rand = hier schreibst du ---------- */
 .input { display: block; width: 100%; min-width: 0; height: 50px; padding: 0 14px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--ground); }
 .input::placeholder { color: var(--soft); opacity: 1; }
 .input:focus { outline: 0; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -86,7 +79,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .inline > .input { flex: 1; }
 .inline > button { flex: none; min-height: 50px; }
 
-/* ---------- Farbkarte: der eigene Stand ---------- */
 .card { display: block; width: 100%; padding: 18px 20px 20px; border-radius: 24px; background: var(--fill); }
 .card.get { background: var(--get); }
 .card.owe { background: var(--owe); }
@@ -97,7 +89,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .stand .sum.long { font-size: clamp(36px, 11vw, 52px); }
 .stand .claim { margin: 0 0 4px; font-weight: 600; }
 
-/* ---------- Start ---------- */
 .home .lead { margin-top: 7vh; font-size: 38px; }
 .home .claim { margin-top: -12px; }
 .groups { display: grid; gap: 10px; }
@@ -107,7 +98,6 @@ h2 { margin: 30px 0 6px; font-size: 20px; line-height: 1.25; font-weight: 600; l
 .groups .sum { font-size: 22px; }
 .groups span.state { display: block; font-size: 15px; font-weight: 400; letter-spacing: 0; }
 
-/* ---------- Listen ---------- */
 .day { margin: 0; padding: 18px 0 2px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--soft); }
 li + li { border-top: 1px solid var(--press); }
 .groups li + li { border: 0; }
@@ -124,8 +114,6 @@ li + li { border-top: 1px solid var(--press); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 54px; }
 .row.next::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; rotate: 45deg; border: solid var(--edge); border-width: 2px 2px 0 0; }
 
-/* ---------- Auswählen ---------- */
-/* Ein Haken: jede Person für sich an oder aus. */
 .check { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; line-height: 1.12; }
 .check::before { content: ""; flex: none; width: 20px; height: 20px; border: 1.5px solid var(--edge); border-radius: 50%; }
 .check:is([aria-pressed=true], [aria-checked=true])::before { border: 0; background: currentColor; mask: var(--tick) center / contain no-repeat; }
@@ -134,30 +122,25 @@ li + li { border-top: 1px solid var(--press); }
 .tiles .check { min-height: 44px; padding: 0 8px 0 10px; border-radius: 12px; font-size: 16px; }
 .tiles .check[aria-pressed=true] { background: var(--fill); }
 .tiles .check[aria-pressed=false] { box-shadow: inset 0 0 0 1.5px var(--press); color: var(--soft); }
-/* Eine Schiene: genau eine Person. */
 .track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px; border-radius: 13px; background: var(--fill); }
 .track button { min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 11px; font-size: 16px; font-weight: 600; line-height: 1.12; text-align: center; color: var(--soft); overflow-wrap: anywhere; hyphens: auto; transition: background-color .15s; }
 .track [aria-checked=true] { background: var(--ink); color: var(--ground); }
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* Wer bist du? */
 .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .names .quiet { min-height: 60px; padding: 8px 14px; border-radius: 18px; font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
 
-/* ---------- Eintragen: passt für 6 Personen ohne Scrollen auf jedes iPhone ---------- */
 .entry .bar { min-height: 50px; }
 .entry .body { display: flex; flex-direction: column; padding: 0; }
 .entry .input { height: 44px; }
-/* Freier Platz geht zuerst an den Betrag. */
 .total { flex: 1 0 auto; max-height: 124px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .money { display: flex; align-items: baseline; flex: none; gap: .18em; max-width: 100%; font-size: clamp(44px, 6.8dvh, 60px); line-height: 1.1; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .money.long { font-size: clamp(28px, 9vw, 40px); }
-/* Unsichtbare Kopie der Ziffern gibt dem Feld seine Breite. Klappt auch ohne field-sizing. */
 .digits { position: relative; }
 .digits i { font-style: normal; visibility: hidden; }
 .money input { position: absolute; inset: 0 -3px 0 0; width: calc(100% + 3px); padding: 0; border: 0; border-radius: 6px; outline: 0; background: none; caret-color: var(--ink); }
 .money input::placeholder { color: var(--edge); opacity: 1; }
-.money.whole .digits { border-radius: 6px; background: var(--fill); } /* Die nächste Ziffer ersetzt den ganzen Betrag. */
+.money.whole .digits { border-radius: 6px; background: var(--fill); }
 .money.empty > :last-child { color: var(--edge); }
 .each { min-width: 0; font-size: 16px; line-height: 1.3; text-align: right; color: var(--soft); }
 .each .bad { font-weight: 600; }
@@ -174,7 +157,6 @@ li + li { border-top: 1px solid var(--press); }
 .pad svg { display: block; width: 28px; height: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pad .primary { grid-column: 1 / -1; margin-top: 4px; }
 
-/* ---------- Abrechnen ---------- */
 .transfer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; padding: 12px 0; }
 .transfer > span { min-width: 0; overflow-wrap: anywhere; }
 .transfer .sum { grid-column: 1; font-size: 20px; }
@@ -193,7 +175,6 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; width: 8px; height: 8px; margin-left: 12px; translate: 0 -2px; rotate: 135deg; border: solid var(--edge); border-width: 2px 2px 0 0; }
 [open] > summary::after { translate: 0 2px; rotate: -45deg; }
 
-/* ---------- Gruppe ---------- */
 .share { display: grid; grid-template-columns: 136px 1fr; gap: 16px; align-items: center; margin-top: 14px; padding: 14px; }
 .share .quiet { background: var(--ground); }
 .share > div { display: grid; gap: 8px; }
@@ -209,14 +190,12 @@ ul + .inline { margin-top: 10px; }
 .name-field { font-size: 19px; font-weight: 600; }
 .person .off { color: var(--soft); font-weight: 400; }
 
-/* ---------- Meldung: schwebt über der Leiste, schiebt nichts weg ---------- */
 .notice { position: absolute; bottom: 100%; left: 0; right: 0; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 6px 18px; border-radius: 26px; background: var(--ink); color: var(--ground); animation: rise .2s ease-out; }
 .notice p { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .notice button { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.pad .notice { inset: 8px 0 auto; }       /* Beim Eintragen über den Ziffern, damit die Auswahl lesbar bleibt. */
+.pad .notice { inset: 8px 0 auto; }
 @keyframes rise { from { opacity: 0; translate: 0 8px; } }
 
-/* ---------- Geräte ---------- */
 @media (max-width: 350px) {
   .stand .sum { font-size: 48px; }
   .tiles .check { gap: 5px; padding: 0 4px 0 7px; font-size: 14px; }
@@ -225,7 +204,6 @@ ul + .inline { margin-top: 10px; }
   .share { grid-template-columns: 112px 1fr; gap: 12px; }
   .share :is(.primary, .quiet) { padding: 0 8px; font-size: 16px; }
 }
-/* Kleines iPhone mit Browserleisten: Der Knopf rückt neben die Ziffern, wie die Eingabetaste am Ziffernblock. */
 @media (max-height: 645px) {
   .entry { padding-top: env(safe-area-inset-top); }
   .total { min-height: 48px; }
@@ -237,9 +215,7 @@ ul + .inline { margin-top: 10px; }
   .pad .key { height: 44px; }
   .pad .primary { grid-area: 1 / 4 / 5 / 5; margin: 0; padding: 0 4px; border-radius: 18px; }
 }
-/* Android verkleinert die Seite über der Tastatur: Dann stören die Ziffern. */
 @media (max-height: 460px) { .entry:has(.input:focus) .pad { display: none; } }
-/* Maus und Tastatur: Hier tippt man auf echten Tasten. */
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) {
   .page { padding-top: 20px; }
   .pad { display: block; position: static; padding-top: 24px; }
@@ -257,10 +233,8 @@ ul + .inline { margin-top: 10px; }
   .person .input:hover { border-color: var(--edge); }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
-/* ==================== Ende style.css ==================== */
 </style>
 <style>
-/* Nur Prototyp: Übersicht und erzwungener Modus */
 [data-theme=light] { color-scheme: light; } [data-theme=dark] { color-scheme: dark; }
 .overview { background: var(--fill); }
 .proto { padding: 28px; } .proto h1 { font-size: 28px; font-weight: 650; letter-spacing: -.03em; } .proto > p { margin-top: 6px; } .proto > h2 { margin-top: 36px; }
@@ -272,7 +246,6 @@ ul + .inline { margin-top: 10px; }
 <div id="app"></div>
 <script>
 'use strict';
-/* Prototyp: zeichnet jede Seite aus einem kleinen Zustand. Rechnet echt, speichert nichts. */
 const QR = {"n":33,"d":"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM14 1h1v1h-1zM17 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM23 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM23 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM31 9h1v1h-1zM32 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM26 11h1v1h-1zM27 11h1v1h-1zM29 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM31 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM30 14h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM30 15h1v1h-1zM2 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM30 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM2 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM0 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM1 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM32 19h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM0 21h1v1h-1zM1 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM5 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM29 21h1v1h-1zM32 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM32 22h1v1h-1zM1 23h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM32 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM32 24h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM19 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM0 26h1v1h-1zM1 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM9 27h1v1h-1zM12 27h1v1h-1zM13 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM12 29h1v1h-1zM14 29h1v1h-1zM17 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM23 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM11 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM16 30h1v1h-1zM17 30h1v1h-1zM21 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM29 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h1v1h-1zM11 31h1v1h-1zM12 31h1v1h-1zM15 31h1v1h-1zM17 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM23 31h1v1h-1zM24 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM32 31h1v1h-1zM0 32h1v1h-1zM1 32h1v1h-1zM2 32h1v1h-1zM3 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM11 32h1v1h-1zM13 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM19 32h1v1h-1zM21 32h1v1h-1zM23 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM28 32h1v1h-1zM30 32h1v1h-1z"};
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -280,7 +253,6 @@ const money = (c) => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 
 const signed = (c) => (c < 0 ? '−' : '+') + money(Math.abs(c));
 const DAY = 864e5, NOW = Date.now();
 
-/* ---------- Daten ---------- */
 const PEOPLE = {
   six: ['Anna', 'Ben', 'Cem', 'Dana', 'Eva', 'Finn'],
   eight: ['Anna', 'Ben', 'Cem', 'Dana', 'Eva', 'Finn', 'Greta', 'Henrik'],
@@ -339,7 +311,6 @@ function forWhom(ids) {
 const day = (at) => { const n = Math.round((new Date(NOW).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / DAY);
   return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' }); };
 
-/* ---------- Bausteine ---------- */
 const back = (label = 'Zurück') => `<button type="button" class="back" data-do="back" aria-label="${label}"></button>`;
 const bar = (title, extra = '') => `<header class="bar">${back()}<h1 tabindex="-1">${esc(title)}</h1>${extra}</header>`;
 const notice = () => (S.notice ? `<div class="notice"><p>${esc(S.notice.text)}</p>${S.notice.undo ? '<button type="button" data-do="undo">Rückgängig</button>' : ''}</div>` : '');
@@ -350,7 +321,6 @@ const qr = (cls = '') => `<svg class="qr ${cls}" viewBox="-3 -3 ${QR.n + 6} ${QR
 const sum = (text) => `<span class="sum${text.length > 10 ? ' long' : ''}">${text}</span>`;
 const tone = (c) => (c > 0 ? 'get' : c < 0 ? 'owe' : '');
 
-/* ---------- Start ---------- */
 const fields = (err) => `<form>
   <label class="field"><span>Wie heißt eure Gruppe?</span><input class="input" placeholder="z. B. Skiurlaub" enterkeyhint="next" autocomplete="off" ${err ? 'aria-invalid="true"' : ''}></label>${err ? '<p class="bad" role="alert">Name der Gruppe fehlt.</p>' : ''}
   <label class="field"><span>Wie heißt du?</span><input class="input" placeholder="Dein Vorname" enterkeyhint="done" autocomplete="given-name" value="${S.page === 'create' ? 'Anna' : ''}"></label></form>`;
@@ -366,7 +336,6 @@ const PAGES = {
     ${dock(`<p role="status" class="${S.same ? '' : 'sub'}">${S.same ? 'Ben gibt es hier schon. Bist du das?' : 'Nicht dabei?'}</p>
     <form class="inline"><input class="input" aria-label="Dein Name" placeholder="Dein Name" autocomplete="given-name" enterkeyhint="go" value="${S.same ? 'Ben' : ''}"><button type="button" class="primary" data-do="iam" data-id="Ben">${S.same ? 'Ja, bin ich' : 'Mitmachen'}</button></form>`)}</main>`,
 
-  /* ---------- Gruppe ---------- */
   main() {
     const list = S.entries.filter((e) => !e.deleted).sort((p, q) => q.at - p.at), none = !list.length && !S.held.length, alone = none && S.members.length === 1;
     const saldo = balances(S.entries).get(S.me);
@@ -394,7 +363,6 @@ const PAGES = {
       ${dock(alone ? btn('primary', 'share', 'Link teilen') + btn('quiet', 'new', 'Ausgabe eintragen') : btn('primary', 'new', 'Ausgabe eintragen'))}</main>`;
   },
 
-  /* ---------- Eintragen und Ändern ---------- */
   entry() {
     const D = S.draft, ids = joined(), cents = parse(D.amount), n = S.members.length, two = n <= 2 || n === 4 ? ' two' : '';
     const all = ids.length === visible().length, first = ids[0];
@@ -423,7 +391,6 @@ const PAGES = {
   deleted: () => page('Ausgabe', '<p class="claim">„Raclette“ wurde gelöscht.</p>', btn('primary', 'main', 'Wiederherstellen')),
   missing: () => page('Eintrag', '<p class="claim">Diesen Eintrag gibt es nicht mehr.</p>'),
 
-  /* ---------- Abrechnen ---------- */
   settle() {
     const rows = plan(), isMine = (r) => r.from === S.me || r.to === S.me, mine = rows.filter(isMine), others = rows.filter((r) => !isMine(r));
     const done = rows.every((r) => r.paid), lock = S.held.length > 0, open = mine.some((r) => !r.paid);
@@ -438,7 +405,6 @@ const PAGES = {
     done ? '' : btn('quiet', 'text', 'Abrechnung teilen', lock ? 'disabled' : ''));
   },
 
-  /* ---------- Gruppenseite und Verlauf ---------- */
   info: () => page('Gruppe', `<form class="inline"><input class="input name-field" aria-label="Name der Gruppe" maxlength="60" enterkeyhint="done" data-saved="${esc(S.name)}" value="${esc(S.name)}"></form>
       <section class="card share">${qr()}<div>${btn('primary', 'share', 'Link teilen')}${btn('quiet', 'copy', 'Kopieren')}</div></section>
       <p class="hint">Wer den Link hat, kann alles sehen und ändern. Er ist auch dein eigener Zugang.</p>
@@ -452,7 +418,6 @@ const PAGES = {
       <h2 class="day">Gestern</h2><ul>${[['Finn hat eine Überweisung (20,00 €) abgehakt', '21:30'], ['Eva ist beigetreten', '09:15'], ['Du hast die Gruppe angelegt', '09:02']].map(line).join('')}</ul>`),
   offlineHistory: () => page('Verlauf', '<p class="claim">Keine Verbindung. Dafür brauchst du Internet.</p>'),
 
-  /* ---------- Laden und Fehler ---------- */
   loading: () => page('Gruppe', '<p class="claim">Wird geladen …</p>'),
   noNet: () => page('Gruppe', '<p class="claim">Keine Verbindung. Beim ersten Öffnen braucht die Gruppe Internet.</p>', btn('primary', 'none', 'Noch einmal versuchen')),
   goneDeleted: () => page('Silvester im Harz', '<p class="claim">Diese Gruppe wurde gelöscht. Bis 30. Januar lässt sie sich wiederherstellen.</p>', btn('primary', 'main', 'Wiederherstellen') + btn('quiet', 'home', 'Aus meiner Liste entfernen')),
@@ -460,7 +425,6 @@ const PAGES = {
 };
 const line = ([t, at, undo]) => `<li class="line"><span>${t}</span><span class="sub">${at}</span>${undo ? `<span class="effect">${btn('text', 'none', 'Wiederherstellen')}</span>` : ''}</li>`;
 
-/* ---------- Eingabe ---------- */
 const parse = (t) => { const m = /^(\d+)(?:,(\d{0,2}))?$/.exec(t); const c = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : 0; return c || null; };
 const typed = (v, before) => { const t = v.replace(/[\s€]/g, '').replace('.', ','); if (!/^\d{0,6}(,\d{0,2})?$/.test(t)) return before; const a = t.replace(/^0+(?=\d)/, ''); return a.startsWith(',') ? `0${a}` : a; };
 const joined = () => visible().filter((m) => S.draft.who === 'all' || S.draft.who.has(m.id)).map((m) => m.id);
@@ -517,7 +481,6 @@ document.addEventListener('input', ({ target: t }) => {
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'amount') { ev.preventDefault(); DO.save(); draw(); } if (ev.key === 'Enter' && ev.target.id === 'note') ev.target.blur(); });
 document.addEventListener('submit', (ev) => { ev.preventDefault(); if (ev.target.id !== 'adding') return; const name = $('#name').value.trim(); if (name && !S.members.some((m) => m.name === name)) { S.members.push({ id: name, name }); if (S.draft.who !== 'all') S.draft.who.add(name); } S.draft.adding = false; draw(); });
 
-/* ---------- Alle Zustände, ansteuerbar über den Hash ---------- */
 const entry = (more = {}, names) => () => { reset(names); S.page = 'entry'; S.draft = { ...newDraft(), ...more }; };
 const at = (name, more = {}, names) => () => { reset(names); Object.assign(S, more, { page: name }); };
 const tickAll = (test = () => true) => plan().forEach((r, i) => { if (test(r)) S.entries.push({ id: `t${i}`, type: 'payment', payer: r.from, who: [r.to], cents: r.cents, at: NOW, planRev: 1, note: '' }); });

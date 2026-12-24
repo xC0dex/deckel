@@ -2,10 +2,6 @@ import type { Rates } from '../shared/currency';
 import { request } from './api';
 import { storage } from './storage';
 
-/**
- * Holt die Kurse höchstens einmal am Tag, und erst wenn jemand etwas eintragen will.
- * Ohne Netz gelten die zuletzt geholten weiter.
- */
 export async function loadRates(key: string): Promise<Rates> {
   const day = new Date().toDateString();
   const saved = storage.rates();

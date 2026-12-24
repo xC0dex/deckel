@@ -3,10 +3,12 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { showPresses } from './feel';
 import { Group } from './group';
 import { Create, Home } from './home';
+import { pickLanguage } from './i18n';
 import { NoticeReader } from './notice';
 import { openOnly, usePlace, type View } from './router';
 import { flushOthers } from './session';
 import { storage } from './storage';
+import { applyLanguage } from './ui';
 import './style.css';
 
 function App() {
@@ -24,7 +26,6 @@ function App() {
     };
   }, [key]);
 
-  // Nach einem Seitenwechsel wäre der Fokus sonst weg. Screenreader beginnen so bei der Überschrift.
   const page = `${key} ${view.name}`;
   useLayoutEffect(() => {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
@@ -38,12 +39,9 @@ function App() {
   );
 }
 
-// Chrome installiert Apps nur mit start_url. Auf dem iPhone fehlt sie absichtlich:
-// Dort soll das Symbol die Gruppe öffnen, aus der es angelegt wurde.
 if ('onbeforeinstallprompt' in window) {
   document.querySelector('link[rel=manifest]')!.setAttribute('href', '/manifest.chromium.webmanifest');
 }
-// Beim Entwickeln würde der Offline-Speicher Änderungen verdecken. Lokal gibt es ihn nur unter 127.0.0.1.
 if (location.hostname !== 'localhost') void keepFresh().catch(() => undefined);
 
 async function keepFresh() {
@@ -51,24 +49,21 @@ async function keepFresh() {
   let outdated = false;
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { outdated = true; });
   const registration = await navigator.serviceWorker.register('/sw.js');
-  // Die Seite hat hier schon alles geladen, was sie braucht. Die neue Version kommt beim nächsten Öffnen.
   const activate = () => registration.waiting?.postMessage('activate');
   activate();
   registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', activate));
-  // Auf dem Home-Bildschirm lebt die App tagelang. Dort zählt das Zurückkehren als Öffnen, außer mitten in einer Eingabe.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     const view = (history.state as View | null)?.name ?? 'main';
-    // Auch auf der Hauptseite gibt es Felder: neue Gruppe, Link einfügen, „Wer bist du?“.
     const typing = [...document.querySelectorAll<HTMLInputElement>('input.input')].some((field) => field.value !== '');
     if (outdated && view === 'main' && !typing) location.reload();
     else void registration.update().catch(() => undefined);
   });
 }
 
-// Über http ginge der Schlüssel mit der ersten Anfrage im Klartext durchs Netz. Lokal gilt http als sicher.
 if (!isSecureContext && location.protocol === 'http:') location.replace(location.href.replace(/^http:/, 'https:'));
 else {
+  applyLanguage(pickLanguage(storage.language(), navigator.languages));
   showPresses();
   openOnly(storage.groups().map((g) => g.key));
   render(<App />, document.getElementById('app')!);

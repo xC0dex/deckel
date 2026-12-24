@@ -1,7 +1,6 @@
 {
   "name": "Deckel",
   "short_name": "Deckel",
-  "lang": "de",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
