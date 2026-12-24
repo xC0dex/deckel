@@ -7,6 +7,8 @@ export const LIMITS = {
   memberName: 30,
   bodyBytes: 16 * 1024,
   history: 500,
+  /** Gleichzeitige Live-Verbindungen je Gruppe. Reicht für vier Geräte je Person. */
+  sockets: 200,
 } as const;
 
 const DAY = 24 * 60 * 60 * 1000;

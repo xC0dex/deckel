@@ -66,6 +66,10 @@ async function keepFresh() {
   });
 }
 
-showPresses();
-openOnly(storage.groups().map((g) => g.key));
-render(<App />, document.getElementById('app')!);
+// Über http ginge der Schlüssel mit der ersten Anfrage im Klartext durchs Netz. Lokal gilt http als sicher.
+if (!isSecureContext && location.protocol === 'http:') location.replace(location.href.replace(/^http:/, 'https:'));
+else {
+  showPresses();
+  openOnly(storage.groups().map((g) => g.key));
+  render(<App />, document.getElementById('app')!);
+}

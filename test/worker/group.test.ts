@@ -129,6 +129,15 @@ test('Öffnen verlängert die Frist', async () => {
   });
 });
 
+test('Texte: keine Zeilenumbrüche, keine unsichtbaren Namen', async () => {
+  const { key, ids, put, find } = await makeGroup();
+  expect((await call(key, 'PATCH', '/group', { actor: ids[0], name: '\u200b' })).status).toBe(400);
+  expect((await call(key, 'PATCH', '/group', { actor: ids[0], name: 'A\u2028B\u2029C' })).data.group.name).toBe('A B C');
+  const id = newId();
+  await put(id, { note: 'Pizza\u2028Ben' });
+  expect((await find(id)).note).toBe('Pizza Ben');
+});
+
 // ---------- Personen ----------
 
 test('Beitreten, umbenennen, ausblenden', async () => {

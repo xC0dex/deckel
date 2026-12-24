@@ -57,6 +57,25 @@ test('Live: nicht ohne Schlüssel, nicht von fremden Seiten', async () => {
   expect(foreign.status).toBe(401);
 });
 
+test('Live: Nur das Lebenszeichen ist erlaubt, alles andere trennt', async () => {
+  const { key } = await makeGroup();
+  const [good, bad] = [await connect(key), await connect(key)];
+  good.socket!.send('ping');
+  bad.socket!.send('x');
+  await vi.waitFor(() => expect(bad.closed()).toEqual({ code: 1008, reason: 'unexpected' }));
+  expect(good.closed()).toBeNull();
+});
+
+test('Live: begrenzte Zahl an Verbindungen je Gruppe', async () => {
+  const { key } = await makeGroup();
+  const open = await Promise.all(Array.from({ length: LIMITS.sockets }, () => connect(key)));
+  expect(open.every((c) => c.response.status === 101)).toBe(true);
+  expect((await connect(key)).response.status).toBe(429);
+  expect((await call(key, 'GET', '/group')).status).toBe(200);
+  open[0]!.socket!.close(1000);
+  await vi.waitFor(async () => expect((await connect(key)).response.status).toBe(101));
+});
+
 test('Live: Löschen der Gruppe trennt alle', async () => {
   const { key, ids } = await makeGroup();
   const live = await connect(key);

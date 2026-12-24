@@ -17,8 +17,8 @@ function object(value: unknown, allowed: string[]): Fields {
   return value as Fields;
 }
 
-/** Steuer- und Richtungszeichen könnten Zeilen oder Namen optisch verfälschen. */
-export const cleanText = (value: string) => value.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').trim();
+/** Steuer-, Umbruch- und Richtungszeichen könnten Zeilen oder Namen optisch verfälschen. */
+export const cleanText = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/gu, ' ').trim();
 
 function text(value: unknown, max: number, min = 1): string {
   check(typeof value === 'string');
@@ -30,8 +30,8 @@ function text(value: unknown, max: number, min = 1): string {
 /** Was gleich aussieht, zählt als gleich. Nur zum Vergleichen: Gespeichert zerstörte das Emojis. */
 const nameKey = (name: string) => name.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('de');
 
-function memberName(value: unknown): string {
-  const name = text(value, LIMITS.memberName);
+function visibleName(value: unknown, max: number): string {
+  const name = text(value, max);
   check(nameKey(name) !== ''); // Nur unsichtbare Zeichen
   return name;
 }
@@ -61,11 +61,11 @@ export function parseCreateGroup(value: unknown): CreateGroup {
   check(Array.isArray(v.members) && v.members.length >= 1 && v.members.length <= LIMITS.members);
   const members = v.members.map((m) => {
     const fields = object(m, ['id', 'name']);
-    return { id: id(fields.id), name: memberName(fields.name) };
+    return { id: id(fields.id), name: visibleName(fields.name, LIMITS.memberName) };
   });
   check(unique(members.map((m) => m.id)));
   check(unique(members.map((m) => nameKey(m.name))));
-  return { name: text(v.name, LIMITS.groupName), members };
+  return { name: visibleName(v.name, LIMITS.groupName), members };
 }
 
 export function parsePatchGroup(value: unknown): PatchGroup {
@@ -74,7 +74,7 @@ export function parsePatchGroup(value: unknown): PatchGroup {
   check((v.name === undefined) !== (v.deleted === undefined));
   return v.name === undefined
     ? { actor: actor(v.actor), deleted: flag(v.deleted) }
-    : { actor: actor(v.actor), name: text(v.name, LIMITS.groupName) };
+    : { actor: actor(v.actor), name: visibleName(v.name, LIMITS.groupName) };
 }
 
 export function parsePutMember(value: unknown): PutMember {
@@ -82,7 +82,7 @@ export function parsePutMember(value: unknown): PutMember {
   return {
     actor: actor(v.actor),
     base: whole(v.base, 0, Number.MAX_SAFE_INTEGER),
-    name: memberName(v.name),
+    name: visibleName(v.name, LIMITS.memberName),
     hidden: flag(v.hidden),
   };
 }

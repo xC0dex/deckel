@@ -113,7 +113,7 @@ Link: `https://<domain>/g#<schlüssel>`
 - `at` kommt vom Gerät, damit offline Eingetragenes das richtige Datum hat.
 - Ein eindeutiger Index erlaubt je Plan nur eine gültige Zahlung vom selben Zahler an denselben Empfänger.
 
-**Grenzen:** 50 Personen, 5.000 Einträge (gelöschte zählen mit), 999.999,99 € je Eintrag, Notiz 80 Zeichen, Gruppenname 60, Name 30, 16 KB je Anfrage.
+**Grenzen:** 50 Personen, 5.000 Einträge (gelöschte zählen mit), 999.999,99 € je Eintrag, Notiz 80 Zeichen, Gruppenname 60, Name 30, 16 KB je Anfrage, 200 gleichzeitige Live-Verbindungen.
 
 **Auf dem Gerät:** Liste meiner Gruppen (Schlüssel, Name, wer ich bin), letzter Stand jeder Gruppe, Warteschlange.
 
@@ -223,6 +223,8 @@ Daraus folgt:
 - **Kein Tracking,** keine Cookies, keine fremden Skripte. Strenge Content-Security-Policy, `no-referrer`, `noindex`, API-Antworten mit `no-store`.
 - **Logs** enthalten weder Schlüssel noch Namen, Beträge oder Notizen.
 - **Missbrauch:** je Minute höchstens 5 neue Gruppen je IP, 300 Anfragen je IP und 120 Änderungen je Gruppe. Die Limits sind laut Cloudflare nur ungefähr.
+- **Live-Verbindung:** Sie nimmt nur das Lebenszeichen an. Wer etwas anderes schickt, wird getrennt, denn die Limits oben zählen nur Anfragen, keine Nachrichten.
+- **Nur HTTPS:** Über `http` geöffnet, wechselt die App vor der ersten Anfrage zu `https`. So geht der Schlüssel nie im Klartext durchs Netz.
 - **Löschen:** Eine gelöschte Gruppe verschwindet nach 30 Tagen aus der App, eine ungenutzte nach 12 Monaten. In Cloudflares Sicherungsverlauf können Reste bis zu 30 weitere Tage liegen.
 - **Zurücksetzen auf einen früheren Stand** kann Cloudflare technisch, die App baut das in Version 1 nicht ein.
 

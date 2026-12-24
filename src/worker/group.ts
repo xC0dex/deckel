@@ -317,6 +317,8 @@ export class Group extends DurableObject<Env> {
 
   private openLive(request: Request, since: number): Response {
     if (request.headers.get('Upgrade') !== 'websocket') return fail(400, 'invalid');
+    // Jede Änderung geht an alle Verbindungen. Ohne Live-Verbindung fragt die App von selbst nach.
+    if (this.ctx.getWebSockets().length >= LIMITS.sockets) return fail(429, 'rate_limited');
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     server.send(JSON.stringify(this.delta(since)));
@@ -337,8 +339,16 @@ export class Group extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets()) socket.close(4000, reason);
   }
 
-  /** Geändert wird nur über HTTP. Alles, was hier ankommt, wird ignoriert. */
-  override webSocketMessage() {}
+  /**
+   * Geändert wird nur über HTTP, und das Lebenszeichen beantwortet die Laufzeit. Wer hier etwas anderes
+   * schickt, fliegt raus: Sonst ließe sich an den Limits vorbei das Tageskontingent aufbrauchen.
+   */
+  override webSocketMessage(socket: WebSocket) {
+    if (socket.readyState === WebSocket.OPEN) return socket.close(1008, 'unexpected');
+    // Schließen ist nur eine Bitte. Wer trotzdem weitersendet, lässt sich nur so trennen.
+    // Das trifft kurz auch die anderen Geräte der Gruppe, die verbinden sich von selbst neu.
+    this.ctx.abort('Live-Verbindung missbraucht');
+  }
 
   override webSocketClose(socket: WebSocket, code: number) {
     try {
