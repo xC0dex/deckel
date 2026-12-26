@@ -1,5 +1,6 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { afterEach, expect, test, vi } from 'vitest';
+import { FOREIGN_CODES } from '../../src/shared/currency';
 import { newId, newKey } from '../../src/shared/key';
 import { call, makeGroup, payment, rows, stubFor } from './helpers';
 
@@ -36,6 +37,16 @@ test('Mismatches are rejected', async () => {
   expect((await put(newId(), { ...payment({ from: ids[0]!, to: ids[1]!, cents: 4682 }, group.planRev), original })).status).toBe(400);
 });
 
+test('Currencies without decimals: whole amounts only, above the euro limit', async () => {
+  const { put, find } = await makeGroup();
+  const id = newId();
+  const rupiah = { currency: 'IDR' as const, amount: 250_000_000, rate: 19709.66 };
+  expect((await put(id, { cents: 12684, original: rupiah })).status).toBe(200);
+  expect(await find(id)).toMatchObject({ cents: 12684, original: rupiah });
+  expect((await put(newId(), { cents: 9, original: { currency: 'JPY', amount: 1550, rate: 173.21 } })).status).toBe(400);
+  expect((await put(newId(), { cents: 25_000_000, original: { currency: 'USD', amount: 250_000_000, rate: 10 } })).status).toBe(400);
+});
+
 test('A group from before currencies migrates on open and keeps everything', async () => {
   const { key, put, find } = await makeGroup();
   const old = newId();
@@ -56,6 +67,11 @@ test('Reads the ECB rates', async () => {
   answer("<Cube time='2026-12-23'><Cube currency='USD' rate='1.0678'/><Cube currency='DKK' rate='7.4756'/><Cube currency='SEK' rate='11.2235'/></Cube>");
   expect(await call(newKey(), 'GET', '/rates')).toMatchObject({ status: 200, data: { DKK: 7.4756, SEK: 11.2235 } });
   expect((await call(null, 'GET', '/rates')).status).toBe(401);
+});
+
+test('Reads the rate of every offered currency', async () => {
+  answer(`<Cube>${FOREIGN_CODES.map((code, i) => `<Cube currency='${code}' rate='${i + 1}.5'/>`).join('')}</Cube>`);
+  expect((await call(newKey(), 'GET', '/rates')).data).toEqual(Object.fromEntries(FOREIGN_CODES.map((code, i) => [code, i + 1.5])));
 });
 
 test('If the ECB is down, an error is returned instead of wrong rates', async () => {

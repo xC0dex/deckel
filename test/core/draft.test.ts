@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, unpackDraft } from '../../src/app/draft';
+import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, unpackDraft } from '../../src/app/draft';
 import { setLanguage } from '../../src/app/i18n';
 import type { Entry, Member } from '../../src/shared/types';
 
@@ -84,6 +84,25 @@ test('When editing, the first digit replaces the whole amount', () => {
   expect(press('52,35', '9', true)).toBe('9');
   expect(press('52,35', ',', true)).toBe('0,');
   expect(press('52,35', 'x', true)).toBe('52,3');
+});
+
+test('Currencies without decimals: no decimal key, more digits', () => {
+  const tap = (keys: string) => [...keys].reduce((amount, key) => press(amount, key, false, 'IDR'), '');
+  expect(tap('1500,5')).toBe('15005');
+  expect(tap('1234567890')).toBe('123456789');
+  expect(typed('1.500.000', '', 'IDR')).toBe('1500000');
+  const draft = { ...newDraft('anna', 'JPY'), amount: '1500' };
+  expect(check(draft, [anna], { JPY: 173.21 })).toMatchObject({ cents: 866, original: { currency: 'JPY', amount: 150000, rate: 173.21 }, missing: null });
+  expect(check({ ...draft, amount: '15,50' }, [anna], { JPY: 173.21 }).missing).toBe('amount_invalid');
+  expect(isChanged(draftOf({ ...taxi, original: { currency: 'JPY', amount: 150000, rate: 173.21 } }), { ...taxi, original: { currency: 'JPY', amount: 150000, rate: 173.21 } }, [anna, ben])).toBe(false);
+});
+
+test('Currencies used in the group come first, the latest on top, the rest by name', () => {
+  const paid = (currency: 'DKK' | 'JPY' | 'USD', at: number, deleted = false): Entry => ({ ...taxi, at, deleted, original: { currency, amount: 100, rate: 1 } });
+  const { used, others } = currencyChoices([paid('DKK', 1), paid('JPY', 3), paid('DKK', 2), paid('USD', 4, true), pizza], (code) => code, 'de-DE');
+  expect(used).toEqual(['JPY', 'DKK']);
+  expect(others).toHaveLength(27);
+  expect(others.slice(0, 3)).toEqual(['AUD', 'BRL', 'CAD']);
 });
 
 test('Typing and pasting', () => {

@@ -1,6 +1,6 @@
 # Konzept: Gruppenkasse per Link
 
-Arbeitstitel **Deckel**. Stand: 24.12.2026, nach unabhängigem Review. Vorbild ist eine ältere App ohne Cloud, „Deckel drauf“ (unten `quitt`).
+Arbeitstitel **Deckel**. Stand: 26.12.2026, nach unabhängigem Review. Vorbild ist eine ältere App ohne Cloud, „Deckel drauf“ (unten `quitt`).
 
 ## 1. Kurzfassung
 
@@ -40,7 +40,7 @@ Gestaltung, Texte und alle Zustände stehen in [DESIGN.md](DESIGN.md).
 - Beliebig viele Gruppen, Beitritt per Link oder QR-Code
 - Personen auch ohne eigenes Gerät (Anna kann für Oma eintragen)
 - Gleichmäßig teilen unter allen Ausgewählten
-- Ausgaben in dänischen und schwedischen Kronen, abgerechnet wird in Euro
+- Ausgaben in allen 29 Währungen, für die die EZB Kurse veröffentlicht, abgerechnet wird in Euro
 - Minimale Zahl an Überweisungen, Abhaken
 - Live-Abgleich, Verlauf („Anna hat Pizza geändert“), Rückgängig
 - Offline lesen und neue Ausgaben eintragen
@@ -115,7 +115,7 @@ Link: `https://<domain>/g#<schlüssel>`
 - `at` kommt vom Gerät, damit offline Eingetragenes das richtige Datum hat.
 - Ein eindeutiger Index erlaubt je Plan nur eine gültige Zahlung vom selben Zahler an denselben Empfänger.
 
-**Grenzen:** 50 Personen, 5.000 Einträge (gelöschte zählen mit), 999.999,99 € je Eintrag, Notiz 80 Zeichen, Gruppenname 60, Name 30, 16 KB je Anfrage, 200 gleichzeitige Live-Verbindungen.
+**Grenzen:** 50 Personen, 5.000 Einträge (gelöschte zählen mit), 999.999,99 je Eintrag (in Währungen ohne Nachkommastellen 999.999.999, der Euro-Betrag bleibt begrenzt), Notiz 80 Zeichen, Gruppenname 60, Name 30, 16 KB je Anfrage, 200 gleichzeitige Live-Verbindungen.
 
 **Auf dem Gerät:** Liste meiner Gruppen (Schlüssel, Name, wer ich bin), letzter Stand jeder Gruppe, Warteschlange.
 
@@ -211,7 +211,9 @@ Daraus folgt:
 - **Abruf:** Das Gerät fragt höchstens einmal am Tag, und erst beim Öffnen von „Eintragen“. Der Worker holt die Kurse bei der EZB. Dorthin gehen keine Daten der Gruppe.
 - Am Wochenende und an Feiertagen gilt der letzte Kurs, ohne Netz der zuletzt geladene. Gibt es noch gar keinen, geht nur Euro.
 - Die Bank rechnet oft etwas anders ab. Wer es genau will, trägt den abgebuchten Euro-Betrag ein.
-- **Weitere Währung:** ein Kürzel in `src/shared/currency.ts` und der Name in beiden Dateien unter `src/app/texts/`. Voraussetzung: Die EZB führt sie, und sie hat zwei Nachkommastellen.
+- **Ohne Nachkommastellen:** Yen, Won, Rupiah, Forint und isländische Kronen (`WHOLE` in `currency.ts`) gibt es nur als ganze Beträge. Auch hier steht `amount` in Hundertsteln, 1.500 Yen sind also `150000`. So rechnet alles gleich.
+- **Neue Währung im Angebot:** Das Gerät merkt sich, für welche Kürzel es Kurse geladen hat. Ändert sich die Liste, fragt es am selben Tag noch einmal.
+- **Weitere Währung:** ein Kürzel in `src/shared/currency.ts` und der Name in beiden Dateien unter `src/app/texts/`. Voraussetzung: Die EZB führt sie.
 
 ### Rechenregeln
 

@@ -16,6 +16,17 @@ test('Amounts for the input field can be parsed again', () => {
   expect(formatCents(123450).replace(/\s/g, ' ')).toBe('1.234,50 €');
 });
 
+test('Currencies without decimals take whole amounts, but larger ones', () => {
+  expect(parseCents('1.500', 'JPY')).toBe(150000);
+  expect(parseCents('1500,00', 'JPY')).toBe(150000);
+  expect(parseCents('15,50', 'JPY')).toBeNull();
+  expect(parseCents('2500000', 'IDR')).toBe(250_000_000);
+  expect(parseCents('2500000', 'USD')).toBeNull();
+  expect(parseCents('9999999999', 'IDR')).toBeNull();
+  expect(formatMoney(150000, 'JPY').replace(/\s/g, ' ')).toBe('1.500 JPY');
+  expect(formatMoney(2550, 'USD').replace(/\s/g, ' ')).toBe('25,50 USD');
+});
+
 test('English amounts: point for decimals, comma for thousands', () => {
   setLanguage('en');
   const cases = { 15: 1500, '15.5': 1550, '€15.50': 1550, '15,50': 1550, '1,234.50': 123450, '1,234': 123400, '.5': 50, '999,999.99': 99_999_999 };

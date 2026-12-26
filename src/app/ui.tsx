@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX, Ref } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { linkFor, newId } from '../shared/key';
 import { setLanguage, t, type Language } from './i18n';
 import { NoticeBar, say } from './notice';
@@ -45,6 +45,15 @@ export function Field({ label, error, inputRef, ...input }: { label: string; err
       {error && <p class="bad" role="alert">{error}</p>}
     </>
   );
+}
+
+export function useLate() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  return late;
 }
 
 export const LEAVING = Symbol('leaving');

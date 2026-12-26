@@ -1,4 +1,4 @@
-import { currencyOf, toEuroCents, type Currency, type Original, type Rates } from '../shared/currency';
+import { currencyOf, FOREIGN_CODES, isForeign, isWhole, toEuroCents, type Currency, type Foreign, type Original, type Rates } from '../shared/currency';
 import { LIMITS } from '../shared/limits';
 import type { Entry, Member } from '../shared/types';
 import { t } from './i18n';
@@ -46,22 +46,29 @@ export function toggle(draft: Draft, members: Member[], id: string): Draft {
 export const include = (draft: Draft, id: string): Draft =>
   (draft.who === 'all' ? draft : { ...draft, who: new Set([...draft.who, id]) });
 
-export const press = (amount: string, key: string, whole = false) =>
-  (key === 'x' ? amount.slice(0, -1) : typed(whole ? key : amount + key, amount));
+export const press = (amount: string, key: string, replace = false, currency: Currency = 'EUR') =>
+  (key === 'x' ? amount.slice(0, -1) : typed(replace ? key : amount + key, amount, currency));
 
-export function typed(value: string, before: string): string {
+export function typed(value: string, before: string, currency: Currency = 'EUR'): string {
   const text = value.replace(/[\s€]/g, '');
-  if (/^\d{0,6}([.,]\d{0,2})?$/.test(text)) {
+  if ((isWhole(currency) ? /^\d{0,9}$/ : /^\d{0,6}([.,]\d{0,2})?$/).test(text)) {
     const amount = text.replace(/[.,]/, t.decimal).replace(/^0+(?=\d)/, '');
     return amount.startsWith(t.decimal) ? `0${amount}` : amount;
   }
-  const cents = parseCents(text);
+  const cents = parseCents(text, currency);
   return cents === null || value.length - before.length < 2 ? before : centsToInput(cents);
 }
 
 export const isChanged = (draft: Draft, entry: Entry, members: Member[]) =>
-  parseCents(draft.amount) !== (entry.original?.amount ?? entry.cents) || draft.currency !== (entry.original?.currency ?? 'EUR') || draft.note.trim() !== entry.note || draft.payer !== entry.payer
+  parseCents(draft.amount, draft.currency) !== (entry.original?.amount ?? entry.cents) || draft.currency !== (entry.original?.currency ?? 'EUR') || draft.note.trim() !== entry.note || draft.payer !== entry.payer
   || participantsOf(draft, members).join() !== entry.participants.join();
+
+export function currencyChoices(entries: Entry[], name: (code: Foreign) => string, locale: string): { used: Foreign[]; others: Foreign[] } {
+  const paid = entries.filter((e) => !e.deleted).sort((a, b) => b.at - a.at).map((e) => e.original?.currency).filter(isForeign);
+  const used = [...new Set(paid)];
+  const others = FOREIGN_CODES.filter((code) => !used.includes(code)).sort((a, b) => name(a).localeCompare(name(b), locale));
+  return { used, others };
+}
 
 export type Missing = 'amount' | 'amount_invalid' | 'rate' | 'who';
 
@@ -69,8 +76,8 @@ export const ratesFor = (rates: Rates, entry: Entry | null): Rates =>
   (entry?.original ? { ...rates, [entry.original.currency]: entry.original.rate } : rates);
 
 export function check(draft: Draft, members: Member[], rates: Rates = {}) {
-  const amount = parseCents(draft.amount);
   const { currency } = draft;
+  const amount = parseCents(draft.amount, currency);
   const rate = currency === 'EUR' ? null : rates[currency];
   const original: Original | null = currency !== 'EUR' && amount !== null && rate ? { currency, amount, rate } : null;
   const euro = original ? toEuroCents(original) : currency === 'EUR' ? amount : null;

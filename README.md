@@ -6,7 +6,7 @@ Gruppenkasse per Link. Gruppe anlegen, Link teilen, Ausgaben eintragen, am Ende 
 - **Live:** Einträge erscheinen sofort bei allen.
 - **Offline:** Neue Ausgaben warten auf dem Gerät, bis wieder Netz da ist.
 - **Wenige Überweisungen:** Die App rechnet aus, wer wem wie viel zahlt.
-- **Fremde Währungen:** Dänische und schwedische Kronen, abgerechnet in Euro.
+- **Fremde Währungen:** 29 Währungen von US-Dollar bis Yen zum Tageskurs der EZB, abgerechnet in Euro.
 - **Deutsch und Englisch:** je nach Gerät, umschaltbar auf der Startseite.
 
 ## Deployment

@@ -16,7 +16,7 @@ import { back, go, here, replace, type View } from './router';
 import { balanceOf, Session } from './session';
 import { SettlePage } from './settle';
 import { storage, type Snapshot } from './storage';
-import { Action, Bar, cardOf, Dock, InlineForm, Page, shareLink, Sum, Tick, tone, usePersonId } from './ui';
+import { Action, Bar, cardOf, Dock, InlineForm, Page, shareLink, Sum, Tick, tone, useLate, usePersonId } from './ui';
 import { byDay, dateOf, effectOn, paidText, signed, transferText, who } from './words';
 
 export interface GroupProps {
@@ -88,11 +88,7 @@ export function Group({ groupKey, view }: { groupKey: string; view: View }) {
 }
 
 function Loading({ session }: { session: Session }) {
-  const [late, setLate] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setLate(true), 300);
-    return () => clearTimeout(timer);
-  }, []);
+  const late = useLate();
   return (
     <Page title={storage.group(session.key)?.name ?? t.common.group} onBack={toList}
       dock={session.offline && <button type="button" class="primary" onClick={() => session.wake()}>{t.group.retry}</button>}>

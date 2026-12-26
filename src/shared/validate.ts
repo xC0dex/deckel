@@ -1,4 +1,4 @@
-import { isForeign, toEuroCents, type Original } from './currency';
+import { isForeign, isWhole, maxAmount, toEuroCents, type Original } from './currency';
 import { isId } from './key';
 import { LIMITS, TIMES } from './limits';
 import type { CreateGroup, PatchGroup, PutEntry, PutMember } from './types';
@@ -56,7 +56,8 @@ function original(value: unknown, cents: number): Original | null {
   const v = object(value, ['currency', 'amount', 'rate']);
   check(isForeign(v.currency));
   check(typeof v.rate === 'number' && Number.isFinite(v.rate) && v.rate > 0);
-  const result = { currency: v.currency, amount: whole(v.amount, 1, LIMITS.cents), rate: v.rate };
+  const result = { currency: v.currency, amount: whole(v.amount, 1, maxAmount(v.currency)), rate: v.rate };
+  check(!isWhole(result.currency) || result.amount % 100 === 0);
   check(toEuroCents(result) === cents);
   return result;
 }

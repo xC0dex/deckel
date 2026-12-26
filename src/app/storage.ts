@@ -19,6 +19,12 @@ export interface Pending {
   failed?: ErrorCode;
 }
 
+export interface SavedRates {
+  day: string;
+  codes?: string;
+  rates: Rates;
+}
+
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const GROUPS = 'deckel.groups';
@@ -64,8 +70,8 @@ export function createStorage(store: () => KeyValue) {
         store().removeItem(pendingKey(key));
       } catch {}
     },
-    rates: () => read<{ day: string; rates: Rates } | null>(RATES, null),
-    saveRates: (value: { day: string; rates: Rates }) => write(RATES, value),
+    rates: () => read<SavedRates | null>(RATES, null),
+    saveRates: (value: SavedRates) => write(RATES, value),
     language: () => read<unknown>(LANGUAGE, null),
     saveLanguage: (value: Language) => write(LANGUAGE, value),
     snapshot: (key: string) => read<Snapshot | null>(snapshotKey(key), null),

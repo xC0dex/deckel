@@ -131,7 +131,7 @@ Gruppenname im Kopf, „Wer bist du?“, alle sichtbaren Namen als große Fläch
 Von oben nach unten, alles gleichzeitig sichtbar:
 
 1. **Kopfzeile:** Zurück und das Feld „Wofür? (optional)“ anstelle eines Seitentitels. Beim Ändern rechts „Löschen“. Der Titel „Eintragen“ / „Ändern“ bleibt als unsichtbares `h1`.
-2. **Betrag** groß links, dahinter die Währung als Pille („€“, „DKK“, „SEK“), rechts „je 9,50 €“ (`eachText`). In fremder Währung darüber fett der Euro-Betrag: „= 46,82 €“. Der Prototyp zeigt die Pille noch nicht.
+2. **Betrag** groß links, dahinter die Währung als Pille („€“, sonst das Kürzel, z. B. „DKK“), rechts „je 9,50 €“ (`eachText`). In fremder Währung darüber fett der Euro-Betrag: „= 46,82 €“. Der Prototyp zeigt die Pille noch nicht.
 3. **„Wer hat bezahlt?“** Schiene mit allen Namen, genau einer schwarz gefüllt. Ein Tipp wechselt.
 4. **„Für wen?“** Kacheln mit Haken, ein Tipp schaltet eine Person um. In der Überschriftenzeile rechts „Neue Person“ und der Haken „Alle“ (ab 3 Personen).
 5. **Ziffern** `1–9 , 0 ⌫`, ohne Tastenrahmen.
@@ -149,7 +149,8 @@ Von oben nach unten, alles gleichzeitig sichtbar:
 **Verhalten**
 
 - Start: Betrag leer („0 €“ grau), Zahler Du, alle dabei. Kein Fokus auf dem Handy.
-- **Währung:** Ein Tipp öffnet die Auswahl des Geräts, der Kurs steht dabei: „Dänische Kronen (1 € = 7,48)“. Die getippten Ziffern bleiben. Vorausgewählt ist, was dieses Gerät in der Gruppe zuletzt benutzt hat. Immer „DKK“ und „SEK“, nie „kr“, denn das heißt in beiden Ländern Verschiedenes.
+- **Währung:** Ein Tipp öffnet die Auswahl des Geräts, der Kurs steht dabei: „Dänische Kronen (1 € = 7,48)“. Die getippten Ziffern bleiben. Vorausgewählt ist, was dieses Gerät in der Gruppe zuletzt benutzt hat. Oben steht Euro, dann „In dieser Gruppe“ (schon benutzt, zuletzt benutzte zuerst), dann „Weitere“ nach Namen. Immer das Kürzel, nie „kr“ oder „$“, denn das heißt in mehreren Ländern Verschiedenes.
+- **Währung ohne Nachkommastellen** (z. B. Yen): Die Kommataste ist blass und gesperrt, dafür gehen bis zu 9 Ziffern. Steht schon ein Komma da, bleibt es stehen und „Eintragen“ meldet „Betrag prüfen“.
 - „Alle“: Sind alle dabei, wählt es alle ab, sonst alle aus.
 - **Ändern:** Der Betrag ist grau hinterlegt (`.whole`). Die erste Ziffer ersetzt ihn ganz, die Löschtaste nimmt nur die letzte Stelle weg. Danach verschwindet die Hinterlegung. Mit echter Tastatur: beim Fokus alles markieren.
 - **Neue Person:** Die Überschriftenzeile wird zu Feld „Name“ und „Hinzufügen“, mit Fokus im selben Tipp (`atOnce`). Enter genügt. Die Person ist danach dabei. Leeres Feld + Enter oder Zurück schließt es.
@@ -167,7 +168,7 @@ Von oben nach unten, alles gleichzeitig sichtbar:
 - **Oben meine Überweisungen** in einer Karte, grün oder orange wie mein Stand: „Du überweist Anna“, groß der Betrag, rechts „Abhaken“.
 - Abgehakt: Der Knopf wird zu „✓ Erledigt“ ohne Fläche, die Zeile wird blasser. Sind alle meine Zeilen erledigt, wird die Karte grau. Noch ein Tipp auf „Erledigt“ nimmt es zurück. Zeilen wechseln nie den Platz.
 - **„Die anderen“** als schlichte Liste mit demselben Knopf.
-- „Wie kommt das zustande?“ (`<details>`): je Person `+221,78 €` / `−18,82 €` / „quitt“, darunter „326,40 € bezahlt, Anteil 84,62 €“.
+- „Wie kommt das zustande?“ (`<details>`): zuerst „Zusammen 326,40 € ausgegeben“, dann je Person `+221,78 €` / `−18,82 €` / „quitt“, darunter „326,40 € bezahlt, Anteil 84,62 €“.
 - Unten „Abrechnung teilen“ als ruhiger Knopf, denn die wichtigste Aktion hier ist Abhaken.
 - Nur der Knopf hakt ab, nicht die ganze Zeile. Er sagt mit einem Wort, was passiert.
 
@@ -192,7 +193,7 @@ Titel „Gruppe“. Alles offen, nichts klappt auf.
 
 ### 4.7 Verlauf
 
-Nach Tagen, je Zeile ein Satz (`historyText`) und die Uhrzeit. „Wiederherstellen“ nur an der Löschung selbst. Ohne Netz: „Keine Verbindung. Dafür brauchst du Internet.“
+Nach Tagen, je Zeile ein Satz (`historyText`) und die Uhrzeit. „Wiederherstellen“ nur an der Löschung selbst. Lädt er länger als 300 ms: „Wird geladen …“. Ohne Netz: „Keine Verbindung. Dafür brauchst du Internet.“
 
 ### 4.8 Meldung
 

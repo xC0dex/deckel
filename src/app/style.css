@@ -148,7 +148,7 @@ li + li { border-top: 1px solid var(--press); }
 .unit:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .euro { display: block; font-weight: 600; color: var(--ink); }
 .long .unit { gap: 6px; margin-left: 0; padding: 0 10px; font-size: 15px; }
-.long + .each { font-size: 14px; }
+.long + .each { margin-left: -6px; font-size: 14px; }
 .money { transform-origin: 0 50%; }
 .digits { transition: color .16s; }
 .money.empty { color: var(--edge); }
@@ -220,6 +220,7 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
 .groups .card[data-down], .dock :is(.primary, .quiet)[data-down] { scale: .97; }
 .quiet[data-down], .tiles .check[data-down] { background: var(--press); }
 .card .quiet[data-down] { background: var(--ground); }
+.pad .key:disabled { opacity: .25; cursor: default; }
 .pad .key[data-down] { scale: .9; background: var(--press); }
 :is(.line, .row)[data-down] { background: var(--fill); box-shadow: -8px 0 var(--fill), 8px 0 var(--fill); }
 :is(.text, .back)[data-down] { opacity: .4; scale: .94; }

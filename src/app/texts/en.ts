@@ -36,7 +36,16 @@ export const en: Texts = {
     entry_restored: ({ actor, entry }) => `${actor} restored ${entry}`,
   },
 
-  currencies: { EUR: 'Euro', DKK: 'Danish kroner', SEK: 'Swedish kronor' },
+  currencies: {
+    EUR: 'Euro', AUD: 'Australian dollars', BRL: 'Brazilian reais', CAD: 'Canadian dollars',
+    CHF: 'Swiss francs', CNY: 'Chinese yuan', CZK: 'Czech koruna', DKK: 'Danish kroner',
+    GBP: 'British pounds', HKD: 'Hong Kong dollars', HUF: 'Hungarian forints', IDR: 'Indonesian rupiah',
+    ILS: 'Israeli shekels', INR: 'Indian rupees', ISK: 'Icelandic krónur', JPY: 'Japanese yen',
+    KRW: 'South Korean won', MXN: 'Mexican pesos', MYR: 'Malaysian ringgit', NOK: 'Norwegian kroner',
+    NZD: 'New Zealand dollars', PHP: 'Philippine pesos', PLN: 'Polish złoty', RON: 'Romanian lei',
+    SEK: 'Swedish kronor', SGD: 'Singapore dollars', THB: 'Thai baht', TRY: 'Turkish lira',
+    USD: 'US dollars', ZAR: 'South African rand',
+  },
 
   common: {
     back: 'Back',
@@ -171,6 +180,8 @@ export const en: Texts = {
     note: 'What for? (optional)',
     submit: 'Add',
     currency: 'Currency',
+    usedCurrencies: 'In this group',
+    otherCurrencies: 'More',
     rate: (rate) => `€1 = ${rate}`,
     digits: 'Digits',
     decimalKey: 'Decimal point',
@@ -186,6 +197,7 @@ export const en: Texts = {
     youSettled: 'You are settled',
     others: 'The others',
     explain: 'How is this calculated?',
+    total: (sum) => `${sum} spent in total`,
     totals: (paid, share) => `Paid ${paid}, share ${share}`,
     paidLabel: (transfer, sum) => `${transfer} ${sum}, paid`,
     paid: 'Paid',

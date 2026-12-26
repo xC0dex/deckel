@@ -2,6 +2,7 @@ export const LIMITS = {
   members: 50,
   entries: 5000,
   cents: 99_999_999,
+  wholeAmount: 99_999_999_900,
   note: 80,
   groupName: 60,
   memberName: 30,

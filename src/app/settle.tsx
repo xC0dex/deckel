@@ -15,6 +15,8 @@ export function SettlePage({ session, state, me }: GroupProps) {
   const rows = plan(members, entries, group.planRev);
   const isMine = (r: PlanRow) => r.from === me || r.to === me;
   const [mine, others] = [rows.filter(isMine), rows.filter((r) => !isMine(r))];
+  const people = totals(members, entries).filter((p) => p.paid || p.share || p.open);
+  const spent = people.reduce((sum, p) => sum + p.paid, 0);
   const waiting = session.pending.length;
   const done = rows.every((r) => r.paidBy !== null);
 
@@ -41,7 +43,8 @@ export function SettlePage({ session, state, me }: GroupProps) {
       {others.length > 0 && <><h2>{t.settle.others}</h2>{list(others)}</>}
       <details>
         <summary>{t.settle.explain}</summary>
-        <ul>{totals(members, entries).filter((p) => p.paid || p.share || p.open).map((p) => (
+        {spent > 0 && <p class="hint">{t.settle.total(formatCents(spent))}</p>}
+        <ul>{people.map((p) => (
           <li key={p.id} class="line">
             <span class="what">{who(circle, p.id)}</span>
             <span class="sub">{t.settle.totals(formatCents(p.paid), formatCents(p.share))}</span>

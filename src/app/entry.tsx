@@ -1,10 +1,10 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { currencyOf, FOREIGN_CODES, type Currency, type Rates } from '../shared/currency';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { currencyOf, isWhole, type Currency, type Foreign, type Rates } from '../shared/currency';
 import { LIMITS } from '../shared/limits';
 import type { Entry } from '../shared/types';
 import { explain, type Result } from './api';
-import { check, choicesFor, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft, type Missing } from './draft';
+import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft, type Missing } from './draft';
 import { markFresh, type GroupProps } from './group';
 import { t } from './i18n';
 import { formatCents } from './money';
@@ -74,7 +74,7 @@ const missingText = (missing: Missing) =>
   ({ amount: t.entry.amountMissing, amount_invalid: t.entry.amountInvalid, rate: t.entry.rateMissing, who: t.entry.nobodyChosen })[missing];
 
 function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null; reload: () => void }) {
-  const { session, state: { members }, me } = props;
+  const { session, state: { members, entries }, me } = props;
   const circle = { members, me };
   const [draft, setDraft] = useState(() => (entry ? draftOf(entry) : unpackDraft(drafts.read(session.key), members) ?? newDraft(me, currencyOf(storage.group(session.key)?.currency))));
   const [today, setToday] = useState<Rates>(() => storage.rates()?.rates ?? {});
@@ -181,9 +181,9 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
           <div ref={money} class={`money ${long ? 'long' : ''} ${whole ? 'whole' : ''} ${draft.amount ? '' : 'empty'}`}>
             <label class="digits"><i aria-hidden="true" ref={digits}>{[...(draft.amount || '0')].map((digit, i) => <b key={`${i}${digit}`}>{digit}</b>)}</i>
               <input ref={amount} inputMode="none" autocomplete="off" placeholder="0" aria-label={t.entry.amountIn(t.currencies[draft.currency])} value={draft.amount} onFocus={markWhole} onClick={markWhole}
-                onInput={(e) => { const next = typed(e.currentTarget.value, draft.amount); e.currentTarget.value = next; setAmount(() => next); }}
+                onInput={(e) => { const next = typed(e.currentTarget.value, draft.amount, draft.currency); e.currentTarget.value = next; setAmount(() => next); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }} /></label>
-            <CurrencyPicker value={draft.currency} rates={rates} onPick={setCurrency} />
+            <CurrencyPicker value={draft.currency} rates={rates} entries={entries} onPick={setCurrency} />
           </div>
           <p class="each">{hint ? <span class="bad" role="alert">{hint}</span> : cents !== null ? <>
             {original && <span class="euro">= {formatCents(cents)}</span>}{eachText(circle, { payer: draft.payer, participants, cents })}
@@ -216,7 +216,7 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
       </div>
 
       <footer class="pad">
-        <Pad onKey={(key) => { say(null); setAmount((before) => press(before, key, whole)); }} />
+        <Pad whole={isWhole(draft.currency)} onKey={(key) => { say(null); setAmount((before) => press(before, key, whole, draft.currency)); }} />
         <div class="inline">
           <input class="input" autocomplete="off" maxLength={LIMITS.note} placeholder={t.entry.note} aria-label={t.entry.note} enterKeyHint="done" value={draft.note}
             onInput={(e) => { const note = e.currentTarget.value; setDraft((d) => ({ ...d, note })); }}
@@ -231,17 +231,24 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
 
 const rateText = (rate: number) => rate.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const CurrencyPicker = ({ value, rates, onPick }: { value: Currency; rates: Rates; onPick: (currency: Currency) => void }) => (
-  <span class="unit"><span aria-hidden="true">{value === 'EUR' ? '€' : value}</span>
-    <select aria-label={t.entry.currency} value={value} onChange={(e) => onPick(currencyOf(e.currentTarget.value))}>
-      <option value="EUR">{t.currencies.EUR}</option>
-      {FOREIGN_CODES.map((code) => <option key={code} value={code}>{t.currencies[code]}{rates[code] ? ` (${t.entry.rate(rateText(rates[code]))})` : ''}</option>)}
-    </select></span>
-);
+function CurrencyPicker({ value, rates, entries, onPick }: { value: Currency; rates: Rates; entries: Entry[]; onPick: (currency: Currency) => void }) {
+  const { used, others } = useMemo(() => currencyChoices(entries, (code) => t.currencies[code], t.locale), [entries]);
+  const options = (codes: Foreign[]) => codes.map((code) => (
+    <option key={code} value={code}>{t.currencies[code]}{rates[code] ? ` (${t.entry.rate(rateText(rates[code]))})` : ''}</option>
+  ));
+  return (
+    <span class="unit"><span aria-hidden="true">{value === 'EUR' ? '€' : value}</span>
+      <select aria-label={t.entry.currency} value={value} onChange={(e) => onPick(currencyOf(e.currentTarget.value))}>
+        <option value="EUR">{t.currencies.EUR}</option>
+        {used.length > 0 && <optgroup label={t.entry.usedCurrencies}>{options(used)}</optgroup>}
+        <optgroup label={t.entry.otherCurrencies}>{options(others)}</optgroup>
+      </select></span>
+  );
+}
 
-const Pad = ({ onKey }: { onKey: (key: string) => void }) => (
+const Pad = ({ whole, onKey }: { whole: boolean; onKey: (key: string) => void }) => (
   <div class="keys" role="group" aria-label={t.entry.digits}>
-    {[...`123456789${t.decimal}0`].map((key) => <Key key={key} label={key === t.decimal ? t.entry.decimalKey : key} onKey={() => onKey(key)}>{key}</Key>)}
+    {[...`123456789${t.decimal}0`].map((key) => <Key key={key} label={key === t.decimal ? t.entry.decimalKey : key} disabled={whole && key === t.decimal} onKey={() => onKey(key)}>{key}</Key>)}
     <Key label={t.entry.deleteDigit} onKey={() => onKey('x')}>
       <svg viewBox="0 0 28 22" aria-hidden="true"><path d="M9 2h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9l-7-9zM13 7.5l7 7M20 7.5l-7 7" /></svg>
     </Key>
@@ -250,10 +257,10 @@ const Pad = ({ onKey }: { onKey: (key: string) => void }) => (
 
 let touched = -Infinity;
 
-function Key({ label, onKey, children }: { label: string; onKey: () => void; children: ComponentChildren }) {
+function Key({ label, disabled = false, onKey, children }: { label: string; disabled?: boolean; onKey: () => void; children: ComponentChildren }) {
   const release = () => { touched = performance.now(); };
   return (
-    <button type="button" class="key" aria-label={label} onPointerCancel={release} onPointerUp={release}
+    <button type="button" class="key" aria-label={label} disabled={disabled} onPointerCancel={release} onPointerUp={release}
       onPointerDown={(e) => { if (e.button !== 0) return; touched = Infinity; onKey(); }}
       onClick={() => { if (performance.now() - touched >= 500) onKey(); }}>{children}<Tick /></button>
   );

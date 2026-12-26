@@ -4,12 +4,13 @@ import { explain, request, type Failure } from './api';
 import type { GroupProps } from './group';
 import { t } from './i18n';
 import { say } from './notice';
-import { Action, Page } from './ui';
+import { Action, Page, useLate } from './ui';
 import { byDay, historyText, timeOf } from './words';
 
 export function HistoryPage({ session, state, me }: GroupProps) {
-  const [items, setItems] = useState<HistoryItem[]>([]);
+  const [items, setItems] = useState<HistoryItem[] | null>(null);
   const [error, setError] = useState<Failure['error'] | null>(null);
+  const late = useLate();
   useEffect(() => {
     let current = true;
     void request<HistoryItem[]>(session.key, 'GET', '/history').then((result) => {
@@ -29,8 +30,8 @@ export function HistoryPage({ session, state, me }: GroupProps) {
 
   return (
     <Page title={t.info.history}>
-      {error && <p class="claim">{explain(error)}</p>}
-      {byDay(items).map(({ day, items: some }) => <div key={day}><h2 class="day">{day}</h2><ul>{some.map((item) => {
+      {error ? <p class="claim">{explain(error)}</p> : !items && late && <p class="claim">{t.group.loading}</p>}
+      {byDay(items ?? []).map(({ day, items: some }) => <div key={day}><h2 class="day">{day}</h2><ul>{some.map((item) => {
         const entry = state.entries.find((e) => e.id === item.target);
         const restorable = item.action === 'entry_deleted' && entry?.deleted && entry.rev === item.rev;
         return (
