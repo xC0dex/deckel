@@ -287,7 +287,7 @@ deckel
 
 **Lokal:** Alles läuft ohne Cloudflare-Konto auf dem Mac, auch Datenbank und Live-Abgleich.
 
-**Deployment:** Jeder Push auf `main` prüft und veröffentlicht das Original über GitHub Actions (`.github/workflows/production.yml`). Von Hand geht es mit `npm run production`, die Testfassung mit `npm run staging`, die Fassung zum Selbsthosten mit `npm run deploy`. Die Zahl der Commits ist die Version auf der Startseite und steht bei Cloudflare als Tag am Deployment, der Commit als Nachricht. Von Hand erst committen, dann veröffentlichen.
+**Deployment:** Jeder Push auf `main` prüft und veröffentlicht das Original über GitHub Actions (`.github/workflows/production.yml`). Pull Requests werden nur geprüft. Renovate (`renovate.json`) aktualisiert wöchentlich die Pakete: Minor- und Patch-Updates gehen nach grüner Prüfung ohne Zutun auf `main` und damit online, Major-Updates warten als Pull Request. Von Hand geht es mit `npm run production`, die Testfassung mit `npm run staging`, die Fassung zum Selbsthosten mit `npm run deploy`. Die Zahl der Commits ist die Version auf der Startseite und steht bei Cloudflare als Tag am Deployment, der Commit als Nachricht. Von Hand erst committen, dann veröffentlichen.
 
 ## Quellen
 
