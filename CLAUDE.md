@@ -10,7 +10,7 @@ npm run check    # typecheck + tests + build
 npx vitest run test/worker/sync.test.ts -t "part of name"  # single test
 ```
 
-When a task is finished, always commit, push to `main` and run `npm run production`. Commit first: the commit count is the version shown in the app.
+When a task is finished, always commit and push to `main`. The push deploys to production via `.github/workflows/production.yml`; check that the run succeeds. The commit count is the version shown in the app.
 
 ## Conventions
 

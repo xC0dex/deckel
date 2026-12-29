@@ -287,7 +287,7 @@ deckel
 
 **Lokal:** Alles läuft ohne Cloudflare-Konto auf dem Mac, auch Datenbank und Live-Abgleich.
 
-**Deployment:** von Hand mit Wrangler. `npm run deploy` stellt die Fassung zum Selbsthosten online, `npm run staging` und `npm run production` das Original. Erst committen, dann veröffentlichen: Die Zahl der Commits ist die Version auf der Startseite.
+**Deployment:** Jeder Push auf `main` prüft und veröffentlicht das Original über GitHub Actions (`.github/workflows/production.yml`). Von Hand geht es mit `npm run production`, die Testfassung mit `npm run staging`, die Fassung zum Selbsthosten mit `npm run deploy`. Die Zahl der Commits ist die Version auf der Startseite und steht bei Cloudflare als Tag am Deployment, der Commit als Nachricht. Von Hand erst committen, dann veröffentlichen.
 
 ## Quellen
 
