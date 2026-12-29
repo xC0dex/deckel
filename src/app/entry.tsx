@@ -4,7 +4,7 @@ import { currencyOf, isWhole, type Currency, type Foreign, type Rates } from '..
 import { LIMITS } from '../shared/limits';
 import type { Entry } from '../shared/types';
 import { explain, type Result } from './api';
-import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, unpackDraft, type Draft, type Missing } from './draft';
+import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, press, ratesFor, toggle, typed, typedFee, unpackDraft, withFee, type Draft, type Missing } from './draft';
 import { markFresh, type GroupProps } from './group';
 import { t } from './i18n';
 import { formatCents } from './money';
@@ -76,7 +76,9 @@ const missingText = (missing: Missing) =>
 function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null; reload: () => void }) {
   const { session, state: { members, entries }, me } = props;
   const circle = { members, me };
-  const [draft, setDraft] = useState(() => (entry ? draftOf(entry) : unpackDraft(drafts.read(session.key), members) ?? newDraft(me, currencyOf(storage.group(session.key)?.currency))));
+  const [input, setDraft] = useState(() => (entry ? draftOf(entry) : unpackDraft(drafts.read(session.key), members) ?? newDraft(me, currencyOf(storage.group(session.key)?.currency))));
+  const [mine] = useState(() => storage.paidBy(me));
+  const draft = withFee(input, [...entries, ...session.waiting.map((p) => p.value)], mine);
   const [today, setToday] = useState<Rates>(() => storage.rates()?.rates ?? {});
   const rates = ratesFor(today, entry);
   const updateRates = () => void loadRates(session.key).then(setToday);
@@ -92,11 +94,12 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
   const track = useGlide<HTMLDivElement>();
   const tiles = useGlide<HTMLDivElement>();
   useEffect(() => { if (!entry && atDesk()) focusNow(amount.current); }, []);
-  useEffect(() => { if (!entry) drafts.save(session.key, packDraft(draft)); }, [draft]);
+  useEffect(() => { if (!entry) drafts.save(session.key, packDraft(input)); }, [input]);
   useEffect(() => () => { if (!entry) drafts.clear(session.key); }, []);
 
   const people = choicesFor(draft, members).sort((a, b) => Number(b.id === me) - Number(a.id === me));
   const { cents, original, participants, missing } = check(draft, members, rates);
+  const foreign = draft.currency !== 'EUR';
   const all = people.every((m) => participants.includes(m.id));
   const alone = people.length === 1;
   const columns = [1, 2, 4].includes(people.length) ? 2 : 3;
@@ -190,13 +193,19 @@ function Expense({ entry, reload, ...props }: GroupProps & { entry: Entry | null
           </> : missing === 'rate' && t.entry.noRate}</p>
         </div>
 
-        {!alone && <section class="payer">
-          <h2 id="payer">{t.entry.whoPaid}</h2>
-          <div class={`track${two}`} ref={track} role="radiogroup" aria-labelledby="payer" onKeyDown={choosePayer}>
+        {(!alone || foreign) && <section class="payer">
+          <header>
+            {!alone && <h2 id="payer">{t.entry.whoPaid}</h2>}
+            {foreign && <label class="fee"><span aria-hidden="true">{t.entry.fee}</span>
+              <span class="percent"><input inputMode="decimal" autocomplete="off" enterKeyHint="done" placeholder="0" aria-label={t.entry.feeLabel} value={draft.fee ?? ''} onFocus={(e) => e.currentTarget.select()}
+                onInput={(e) => { const fee = typedFee(e.currentTarget.value, draft.fee ?? ''); e.currentTarget.value = fee; edit((d) => ({ ...d, fee })); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (atDesk()) void save(); else e.currentTarget.blur(); } }} />%</span></label>}
+          </header>
+          {!alone && <div class={`track${two}`} ref={track} role="radiogroup" aria-labelledby="payer" onKeyDown={choosePayer}>
             <span class="thumb" style={{ '--col': payerAt % columns, '--row': Math.floor(payerAt / columns), '--cols': columns, '--rows': Math.ceil(people.length / columns) }} />
             {people.map((m) => (
             <button type="button" key={m.id} role="radio" aria-checked={draft.payer === m.id} tabIndex={draft.payer === m.id ? 0 : -1} onClick={() => edit((d) => ({ ...d, payer: m.id }))}>{who(circle, m.id)}<Tick /></button>
-          ))}</div>
+          ))}</div>}
         </section>}
 
         <section class="for">

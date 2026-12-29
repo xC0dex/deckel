@@ -7,24 +7,29 @@ import { centsToInput, parseCents } from './money';
 export interface Draft {
   amount: string;
   currency: Currency;
+  fee: string | null;
   note: string;
   payer: string;
   who: 'all' | ReadonlySet<string>;
 }
 
-export const newDraft = (me: string, currency: Currency = 'EUR'): Draft => ({ amount: '', currency, note: '', payer: me, who: 'all' });
+export const newDraft = (me: string, currency: Currency = 'EUR'): Draft => ({ amount: '', currency, fee: null, note: '', payer: me, who: 'all' });
+
+const feeText = ({ fee }: Original) => (fee ? centsToInput(fee) : '');
+const parseFee = (fee: string | null) => parseCents(fee ?? '') ?? undefined;
 
 export const draftOf = (entry: Entry): Draft => ({
-  amount: centsToInput(entry.original?.amount ?? entry.cents), currency: entry.original?.currency ?? 'EUR', note: entry.note, payer: entry.payer, who: new Set(entry.participants),
+  amount: centsToInput(entry.original?.amount ?? entry.cents), currency: entry.original?.currency ?? 'EUR', fee: entry.original ? feeText(entry.original) : null,
+  note: entry.note, payer: entry.payer, who: new Set(entry.participants),
 });
 
 export const packDraft = (draft: Draft) => JSON.stringify({ ...draft, who: draft.who === 'all' ? 'all' : [...draft.who] });
 export function unpackDraft(raw: string | null, members: Member[]): Draft | null {
   try {
-    const { amount, currency, note, payer, who } = JSON.parse(raw ?? '') as Omit<Draft, 'who'> & { who: 'all' | string[] };
+    const { amount, currency, fee, note, payer, who } = JSON.parse(raw ?? '') as Omit<Draft, 'who'> & { who: 'all' | string[] };
     const known = (id: string) => members.some((m) => m.id === id);
     if (typeof amount !== 'string' || typeof note !== 'string' || !known(payer)) return null;
-    return { amount, currency: currencyOf(currency), note, payer, who: who === 'all' ? who : new Set(who.filter(known)) };
+    return { amount, currency: currencyOf(currency), fee: typeof fee === 'string' ? fee : null, note, payer, who: who === 'all' ? who : new Set(who.filter(known)) };
   } catch {
     return null;
   }
@@ -59,8 +64,24 @@ export function typed(value: string, before: string, currency: Currency = 'EUR')
   return cents === null || value.length - before.length < 2 ? before : centsToInput(cents);
 }
 
+export function typedFee(value: string, before: string): string {
+  const text = value.replace(/[\s%]/g, '');
+  return /^\d{0,2}([.,]\d{0,2})?$/.test(text) ? text.replace(/[.,]/, t.decimal) : before;
+}
+
+type Paid = Pick<Entry, 'payer' | 'original' | 'at' | 'deleted'>;
+const lastForeign = (payer: string, entries: Paid[]) =>
+  entries.filter((e) => !e.deleted && e.original && e.payer === payer).sort((a, b) => b.at - a.at)[0]?.original;
+
+export function withFee(draft: Draft, entries: Paid[], elsewhere: Paid[] = []): Draft {
+  if (draft.fee !== null) return draft;
+  const last = lastForeign(draft.payer, entries) ?? lastForeign(draft.payer, elsewhere);
+  return { ...draft, fee: last ? feeText(last) : '' };
+}
+
 export const isChanged = (draft: Draft, entry: Entry, members: Member[]) =>
   parseCents(draft.amount, draft.currency) !== (entry.original?.amount ?? entry.cents) || draft.currency !== (entry.original?.currency ?? 'EUR') || draft.note.trim() !== entry.note || draft.payer !== entry.payer
+  || (draft.currency !== 'EUR' && parseFee(draft.fee) !== entry.original?.fee)
   || participantsOf(draft, members).join() !== entry.participants.join();
 
 export function currencyChoices(entries: Entry[], name: (code: Foreign) => string, locale: string): { used: Foreign[]; others: Foreign[] } {
@@ -79,7 +100,8 @@ export function check(draft: Draft, members: Member[], rates: Rates = {}) {
   const { currency } = draft;
   const amount = parseCents(draft.amount, currency);
   const rate = currency === 'EUR' ? null : rates[currency];
-  const original: Original | null = currency !== 'EUR' && amount !== null && rate ? { currency, amount, rate } : null;
+  const fee = parseFee(draft.fee);
+  const original: Original | null = currency !== 'EUR' && amount !== null && rate ? { currency, amount, rate, ...(fee && { fee }) } : null;
   const euro = original ? toEuroCents(original) : currency === 'EUR' ? amount : null;
   const cents = euro !== null && euro > 0 && euro <= LIMITS.cents ? euro : null;
   const participants = participantsOf(draft, members);

@@ -144,13 +144,14 @@ Von oben nach unten, alles gleichzeitig sichtbar:
 - Spalten: 3, bei 1, 2 oder 4 Personen 2 (`.two`). Lange Namen brechen mit Silbentrennung auf zwei Zeilen um.
 - Freie Höhe geht zuerst an den Betrag, dann in den Raum über den Ziffern.
 - Bis 645 px Höhe (iPhone SE mit Safari-Leisten) steht der Knopf rechts neben den Ziffern, wie die Eingabetaste am Ziffernblock. Nur so bleiben alle Flächen 44 px hoch.
-- Ohne Scrollen passen 6 Personen ab 375 × 550 und 320 × 568, 8 Personen ab etwa 740 px Höhe. Darunter scrollt der Inhalt, Ziffern und Knopf bleiben stehen.
+- Ohne Scrollen passen 6 Personen ab 375 × 550 und 320 × 568, 8 Personen ab etwa 740 px Höhe. In fremder Währung braucht 375 px Breite wegen der Gebühr 13 px mehr Höhe. Darunter scrollt der Inhalt, Ziffern und Knopf bleiben stehen.
 
 **Verhalten**
 
 - Start: Betrag leer („0 €“ grau), Zahler Du, alle dabei. Kein Fokus auf dem Handy.
 - **Währung:** Ein Tipp öffnet die Auswahl des Geräts, der Kurs steht dabei: „Dänische Kronen (1 € = 7,48)“. Die getippten Ziffern bleiben. Vorausgewählt ist, was dieses Gerät in der Gruppe zuletzt benutzt hat. Oben steht Euro, dann „In dieser Gruppe“ (schon benutzt, zuletzt benutzte zuerst), dann „Weitere“ nach Namen. Immer das Kürzel, nie „kr“ oder „$“, denn das heißt in mehreren Ländern Verschiedenes.
 - **Währung ohne Nachkommastellen** (z. B. Yen): Die Kommataste ist blass und gesperrt, dafür gehen bis zu 9 Ziffern. Steht schon ein Komma da, bleibt es stehen und „Eintragen“ meldet „Betrag prüfen“.
+- **Gebühr:** Nur in fremder Währung steht rechts in der Zeile „Wer hat bezahlt?“ das Feld „Gebühr 1,75 %“, denn sie hängt an der Karte des Zahlers. Der Euro-Betrag oben enthält sie. Vorausgefüllt aus der letzten Ausgabe derselben Person (die eigene auch aus anderen Gruppen). Ein Wechsel des Zahlers wechselt sie mit, bis man sie selbst eintippt. Ein Tipp markiert alles und öffnet die Zahlentastatur des Geräts. Leer heißt keine Gebühr.
 - „Alle“: Sind alle dabei, wählt es alle ab, sonst alle aus.
 - **Ändern:** Der Betrag ist grau hinterlegt (`.whole`). Die erste Ziffer ersetzt ihn ganz, die Löschtaste nimmt nur die letzte Stelle weg. Danach verschwindet die Hinterlegung. Mit echter Tastatur: beim Fokus alles markieren.
 - **Neue Person:** Die Überschriftenzeile wird zu Feld „Name“ und „Hinzufügen“, mit Fokus im selben Tipp (`atOnce`). Enter genügt. Die Person ist danach dabei. Leeres Feld + Enter oder Zurück schließt es.

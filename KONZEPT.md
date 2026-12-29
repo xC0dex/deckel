@@ -40,7 +40,7 @@ Gestaltung, Texte und alle Zustände stehen in [DESIGN.md](DESIGN.md).
 - Beliebig viele Gruppen, Beitritt per Link oder QR-Code
 - Personen auch ohne eigenes Gerät (Anna kann für Oma eintragen)
 - Gleichmäßig teilen unter allen Ausgewählten
-- Ausgaben in allen 29 Währungen, für die die EZB Kurse veröffentlicht, abgerechnet wird in Euro
+- Ausgaben in allen 29 Währungen, für die die EZB Kurse veröffentlicht, auf Wunsch mit Gebühr der Bank, abgerechnet wird in Euro
 - Minimale Zahl an Überweisungen, Abhaken
 - Live-Abgleich, Verlauf („Anna hat Pizza geändert“), Rückgängig
 - Offline lesen und neue Ausgaben eintragen
@@ -205,12 +205,14 @@ Daraus folgt:
 ### Fremde Währungen
 
 - **Gerechnet wird nur in Euro.** `amount_cents` ist immer der Euro-Betrag. Aufteilung und Abrechnung wissen nichts von Währungen.
-- `original` merkt sich Währung, bezahlten Betrag und Kurs. Der Server rechnet nach und lehnt ab, was nicht zusammenpasst.
+- `original` merkt sich Währung, bezahlten Betrag, Kurs und Gebühr. Der Server rechnet nach und lehnt ab, was nicht zusammenpasst.
 - **Der Kurs bleibt am Eintrag.** Neue Kurse ändern nie alte Ausgaben. Auch wer später den Betrag korrigiert, rechnet mit dem Kurs von damals.
 - **Quelle:** Referenzkurse der EZB, ohne Anmeldung. Visa und Mastercard verlangen für ihre Schnittstellen Zugangsdaten und eine Freischaltung, das passt nicht zum Selbsthosten.
 - **Abruf:** Das Gerät fragt höchstens einmal am Tag, und erst beim Öffnen von „Eintragen“. Der Worker holt die Kurse bei der EZB. Dorthin gehen keine Daten der Gruppe.
 - Am Wochenende und an Feiertagen gilt der letzte Kurs, ohne Netz der zuletzt geladene. Gibt es noch gar keinen, geht nur Euro.
-- Die Bank rechnet oft etwas anders ab. Wer es genau will, trägt den abgebuchten Euro-Betrag ein.
+- **Gebühr der Bank:** `original.fee` in Hundertstel Prozent, 1,75 % sind also `175`, höchstens 99,99 %. Ohne Gebühr fehlt das Feld. Erst wird der Betrag in Euro gerundet, dann die Gebühr darauf. Beides zusammen ist `amount_cents`, die Gebühr tragen also alle Beteiligten mit.
+- **Die Gebühr gehört zur Karte, also zum Zahler.** Vorausgefüllt ist die aus der letzten Fremdwährungsausgabe derselben Person in dieser Gruppe, auch wenn jemand anderes sie eingetragen hat. Gibt es dort noch keine, gilt für mich die letzte aus meinen anderen Gruppen auf diesem Gerät. Beim Ändern bleibt die gespeicherte stehen.
+- Die Bank rechnet oft mit einem etwas anderen Kurs. Wer es genau will, trägt den abgebuchten Euro-Betrag ein.
 - **Ohne Nachkommastellen:** Yen, Won, Rupiah, Forint und isländische Kronen (`WHOLE` in `currency.ts`) gibt es nur als ganze Beträge. Auch hier steht `amount` in Hundertsteln, 1.500 Yen sind also `150000`. So rechnet alles gleich.
 - **Neue Währung im Angebot:** Das Gerät merkt sich, für welche Kürzel es Kurse geladen hat. Ändert sich die Liste, fragt es am selben Tag noch einmal.
 - **Weitere Währung:** ein Kürzel in `src/shared/currency.ts` und der Name in beiden Dateien unter `src/app/texts/`. Voraussetzung: Die EZB führt sie.

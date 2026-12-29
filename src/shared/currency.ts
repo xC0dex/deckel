@@ -22,6 +22,10 @@ export interface Original {
   currency: Foreign;
   amount: number;
   rate: number;
+  fee?: number;
 }
 
-export const toEuroCents = ({ amount, rate }: Pick<Original, 'amount' | 'rate'>) => Math.round(amount / rate);
+export function toEuroCents({ amount, rate, fee = 0 }: Omit<Original, 'currency'>): number {
+  const cents = Math.round(amount / rate);
+  return cents + Math.round((cents * fee) / 10_000);
+}

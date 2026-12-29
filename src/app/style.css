@@ -155,7 +155,14 @@ li + li { border-top: 1px solid var(--press); }
 .each { min-width: 0; font-size: 16px; line-height: 1.3; text-align: right; color: var(--soft); }
 .each .bad { font-weight: 600; }
 .entry h2 { margin: 0; font-size: 16px; letter-spacing: 0; }
-.payer h2 { margin-bottom: 7px; }
+.payer h2 { flex: 1; margin-bottom: 7px; }
+.payer header { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.payer header:has(.fee) h2 { margin: 0; }
+.fee { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; color: var(--soft); cursor: text; }
+.percent { display: flex; align-items: center; gap: 3px; height: 36px; padding: 0 12px; border-radius: 99px; background: var(--fill); color: var(--ink); font-weight: 600; }
+.percent:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+.percent input { width: 5ch; padding: 0; border: 0; outline: 0; background: none; text-align: right; font-variant-numeric: tabular-nums; }
+.percent input::placeholder { color: var(--soft); opacity: 1; }
 .for { margin-top: 8px; }
 .for header { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
 .for header h2 { flex: 1; }
@@ -259,11 +266,12 @@ button, .card { transition: scale .4s var(--spring), background-color .3s, opaci
   .money { font-size: 40px; }
   .each, .entry h2, .for header button { font-size: 15px; }
   .payer h2 { margin-bottom: 4px; }
+  .fee { font-size: 15px; }
   .for { margin-top: 0; }
   .pad { padding: 5px 0 calc(max(env(safe-area-inset-bottom), 4px) + 2px); }
   .pad .key { height: 44px; }
 }
-@media (max-height: 460px) { .entry:has(.input:focus) .keys { display: none; } }
+@media (max-height: 460px) { .entry:has(:is(.input, .percent input):focus) .keys { display: none; } }
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) {
   .page { padding-top: 20px; }
   .pad { display: block; position: relative; padding-top: 24px; }

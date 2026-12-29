@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
-import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, unpackDraft } from '../../src/app/draft';
+import { check, choicesFor, currencyChoices, draftOf, include, isChanged, newDraft, packDraft, participantsOf, press, ratesFor, toggle, typed, typedFee, unpackDraft, withFee } from '../../src/app/draft';
 import { setLanguage } from '../../src/app/i18n';
+import { createStorage } from '../../src/app/storage';
 import type { Entry, Member } from '../../src/shared/types';
 
 beforeEach(() => setLanguage('de'));
@@ -68,6 +69,55 @@ test('Editing keeps the original rate', () => {
   expect(ratesFor(now, null)).toEqual(now);
 });
 
+test('The bank fee is added in percent and rounded separately', () => {
+  const draft = { ...newDraft('anna', 'DKK'), amount: '350', fee: '1,75' };
+  expect(check(draft, [anna], rates)).toMatchObject({ cents: 4764, original: { currency: 'DKK', amount: 35000, rate: 7.4756, fee: 175 }, missing: null });
+  expect(check({ ...draft, currency: 'EUR' }, [anna], rates)).toMatchObject({ cents: 35000, original: null });
+  for (const none of ['', '0', ',']) expect(check({ ...draft, fee: none }, [anna], rates).original).toEqual(taxi.original);
+});
+
+test('The fee is taken from the last foreign expense of the same payer', () => {
+  const paid = (payer: string, at: number, fee?: number, deleted = false): Entry => ({ ...taxi, payer, at, deleted, original: { ...taxi.original!, ...(fee && { fee }) } });
+  const entries = [paid('anna', 1, 100), paid('anna', 3, 175), paid('anna', 4, 200, true), paid('ben', 5, 150), { ...pizza, at: 6 }];
+  const draft = newDraft('anna', 'DKK');
+  expect(withFee(draft, entries).fee).toBe('1,75');
+  expect(withFee({ ...draft, payer: 'ben' }, entries).fee).toBe('1,50');
+  expect(withFee({ ...draft, payer: 'cem' }, entries).fee).toBe('');
+  expect(withFee({ ...draft, fee: '' }, entries).fee).toBe('');
+  expect(withFee(draft, [...entries, paid('anna', 7)]).fee).toBe('');
+  expect(withFee(draft, entries, [paid('anna', 9, 300)]).fee).toBe('1,75');
+  expect(withFee(draft, [pizza], [paid('anna', 9, 300)]).fee).toBe('3');
+});
+
+test('My own fee is remembered across groups', () => {
+  const values = new Map<string, string>();
+  const storage = createStorage(() => ({ getItem: (k) => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); }, removeItem: (k) => { values.delete(k); } }));
+  storage.saveGroup({ key: 'old', name: 'Kopenhagen', me: 'ben' });
+  storage.saveGroup({ key: 'new', name: 'Oslo', me: 'anna' });
+  const group = { name: 'Kopenhagen', planRev: 1, createdAt: 0 };
+  const own: Entry = { ...taxi, payer: 'ben', original: { ...taxi.original!, fee: 175 } };
+  storage.saveSnapshot('old', { rev: 1, group, members: [], entries: [own, { ...own, payer: 'cem', at: 9, original: { ...taxi.original!, fee: 300 } }] });
+  expect(storage.paidBy('anna')).toEqual([{ ...own, payer: 'anna' }]);
+  expect(withFee(newDraft('anna', 'DKK'), [], storage.paidBy('anna')).fee).toBe('1,75');
+  expect(withFee(newDraft('cem', 'DKK'), [], storage.paidBy('anna')).fee).toBe('');
+});
+
+test('Editing keeps the fee and notices changes to it', () => {
+  const withBankFee: Entry = { ...taxi, cents: 4764, original: { ...taxi.original!, fee: 175 } };
+  const draft = draftOf(withBankFee);
+  expect(draft.fee).toBe('1,75');
+  expect(isChanged(draft, withBankFee, [anna, ben])).toBe(false);
+  expect(isChanged({ ...draft, fee: '' }, withBankFee, [anna, ben])).toBe(true);
+  expect(withFee(draftOf(taxi), [withBankFee]).fee).toBe('');
+  expect(isChanged(withFee(draftOf(pizza), [withBankFee]), pizza, [anna, ben])).toBe(false);
+});
+
+test('Fee field: at most two digits and two decimals', () => {
+  expect(typedFee('1.75', '1.7')).toBe('1,75');
+  expect(typedFee('1,75 %', '')).toBe('1,75');
+  for (const bad of ['175', '1,755', '-1', 'a']) expect(typedFee(bad, '1')).toBe('1');
+});
+
 test('Digit keys: only valid amounts, at most 999,999.99', () => {
   const tap = (keys: string) => [...keys].reduce((amount, key) => press(amount, key), '');
   expect(tap('47,50')).toBe('47,50');
@@ -128,6 +178,7 @@ test('A started expense survives a reload, broken or unknown data does not', () 
   const started = { ...newDraft('ben'), amount: '33,33', note: 'Halb' };
   expect(unpackDraft(packDraft(started), members)).toEqual(started);
   expect(unpackDraft(packDraft({ ...started, currency: 'SEK' }), members)?.currency).toBe('SEK');
+  expect(unpackDraft(packDraft({ ...started, fee: '1,75' }), members)?.fee).toBe('1,75');
   const picked = toggle(started, members, 'cem');
   expect(unpackDraft(packDraft(picked), members)).toEqual(picked);
   for (const bad of [null, '', '{}', 'null', packDraft(newDraft('stranger'))]) expect(unpackDraft(bad, members)).toBeNull();

@@ -1,5 +1,5 @@
 import type { Currency, Rates } from '../shared/currency';
-import type { Delta, ErrorCode, PutEntry } from '../shared/types';
+import type { Delta, Entry, ErrorCode, PutEntry } from '../shared/types';
 import type { Language } from './i18n';
 
 export interface SavedGroup {
@@ -62,6 +62,8 @@ export function createStorage(store: () => KeyValue) {
       }
       return '';
     },
+    paidBy: (payer: string): Entry[] =>
+      groups().flatMap(({ key, me }) => read<Snapshot | null>(snapshotKey(key), null)?.entries.filter((e) => e.payer === me).map((e) => ({ ...e, payer })) ?? []),
     saveGroup: (group: SavedGroup) => write(GROUPS, [group, ...groups().filter((g) => g.key !== group.key)]),
     forget(key: string) {
       write(GROUPS, groups().filter((g) => g.key !== key));

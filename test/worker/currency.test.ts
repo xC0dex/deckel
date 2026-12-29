@@ -27,6 +27,20 @@ test('Same euro amount, different currency: saved, but ticks remain', async () =
   expect(rows(await state()).filter((r) => r.paidBy)).toHaveLength(1);
 });
 
+test('The bank fee is part of the euro amount and stays with the entry', async () => {
+  const { put, edit, find } = await makeGroup();
+  const id = newId();
+  expect((await put(id, { cents: 4764, original: { ...original, fee: 175 } })).status).toBe(200);
+  expect((await find(id)).original).toEqual({ ...original, fee: 175 });
+  await edit(await find(id), { original: { ...original, fee: 176 } });
+  expect((await find(id)).original?.fee).toBe(176);
+  await edit(await find(id), { cents: 4682, original });
+  expect((await find(id)).original).toEqual(original);
+  for (const [cents, fee] of [[4682, 175], [4682, 0], [4682, -1], [4764, 175.5], [4764, '175'], [9364, 10_000]] as const) {
+    expect((await put(newId(), { cents, original: { ...original, fee: fee as number } })).status, String(fee)).toBe(400);
+  }
+});
+
 test('Mismatches are rejected', async () => {
   const { ids, put, state } = await makeGroup();
   for (const [cents, bad] of [

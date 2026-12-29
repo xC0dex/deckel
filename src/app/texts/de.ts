@@ -175,6 +175,8 @@ export const de = {
     deleted: 'Ausgabe gelöscht',
     amountIn: (currency: string) => `Betrag in ${currency}`,
     noRate: 'Noch kein Kurs',
+    fee: 'Gebühr',
+    feeLabel: 'Gebühr der Bank in Prozent',
     whoPaid: 'Wer hat bezahlt?',
     forWhom: 'Für wen?',
     everyone: 'Alle',

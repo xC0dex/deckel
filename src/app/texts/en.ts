@@ -173,6 +173,8 @@ export const en: Texts = {
     deleted: 'Expense deleted',
     amountIn: (currency) => `Amount in ${currency}`,
     noRate: 'No exchange rate yet',
+    fee: 'Fee',
+    feeLabel: 'Fee charged by the bank in percent',
     whoPaid: 'Who paid?',
     forWhom: 'For whom?',
     everyone: 'All',

@@ -53,10 +53,11 @@ function flag(value: unknown): boolean {
 
 function original(value: unknown, cents: number): Original | null {
   if (value === null || value === undefined) return null;
-  const v = object(value, ['currency', 'amount', 'rate']);
+  const v = object(value, ['currency', 'amount', 'rate', 'fee']);
   check(isForeign(v.currency));
   check(typeof v.rate === 'number' && Number.isFinite(v.rate) && v.rate > 0);
-  const result = { currency: v.currency, amount: whole(v.amount, 1, maxAmount(v.currency)), rate: v.rate };
+  const result: Original = { currency: v.currency, amount: whole(v.amount, 1, maxAmount(v.currency)), rate: v.rate };
+  if (v.fee !== undefined) result.fee = whole(v.fee, 1, LIMITS.fee);
   check(!isWhole(result.currency) || result.amount % 100 === 0);
   check(toEuroCents(result) === cents);
   return result;

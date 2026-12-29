@@ -374,6 +374,6 @@ type Values = Omit<Entry, 'id' | 'rev'>;
 const sameMoney = (a: Values, b: Values) =>
   a.payer === b.payer && a.cents === b.cents && a.participants.join() === b.participants.join();
 const sameOriginal = ({ original: a }: Values, { original: b }: Values) =>
-  a?.currency === b?.currency && a?.amount === b?.amount && a?.rate === b?.rate;
+  a?.currency === b?.currency && a?.amount === b?.amount && a?.rate === b?.rate && a?.fee === b?.fee;
 const sameEntry = (a: Values, b: Values) =>
   sameMoney(a, b) && sameOriginal(a, b) && a.note === b.note && a.at === b.at && a.planRev === b.planRev && a.deleted === b.deleted;
